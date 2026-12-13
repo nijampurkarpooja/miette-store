@@ -55,6 +55,16 @@ Security paths:
   Feature map: not yet
   Tracker: local `.scratch/` until the GitHub repo exists, then GitHub Issues
 
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `.scratch/` (gitignored) until the GitHub repo exists. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
+
 ## Where to look
 
 - `GLOSSARY.md`: the domain language.
