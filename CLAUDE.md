@@ -53,13 +53,13 @@ Security paths:
   Upgrade reminders: those printed by `next dev` or `next build` (see AGENTS.md) are suggestions. Upgrading still needs my approval.
   Comments: N2 applies, enforced by `pnpm check:comments`
   Feature map: not yet
-  Tracker: local `.scratch/` until the GitHub repo exists, then GitHub Issues
+  Tracker: GitHub Issues on `nijampurkarpooja/miette-store`
 
 ## Agent skills
 
 ### Issue tracker
 
-Local markdown under `.scratch/` (gitignored) until the GitHub repo exists. See `docs/agents/issue-tracker.md`.
+GitHub Issues on `nijampurkarpooja/miette-store`, via `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 
