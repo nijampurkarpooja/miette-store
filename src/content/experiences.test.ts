@@ -31,6 +31,7 @@ describe("Experience content", () => {
 
   it.each([
     ["a missing storyHeading", "storyHeading", { storyHeading: undefined }],
+    ["a blank storyNote", "storyNote", { storyNote: "  " }],
     ["2 steps", "steps", { steps: [step, step] }],
     ["4 steps", "steps", { steps: [step, step, step, step] }],
     [

@@ -42,6 +42,10 @@ test("an Experience page shows its Host's bio and the location", async ({
     "Ira likes colour that lands a little off the line",
   );
   await expect(page.getByRole("main")).toContainText("Miette, Erandwane, Pune");
+  await expect(page.getByRole("main")).toContainText("Paper in a few sizes");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Demo content" }),
+  ).toBeVisible();
 });
 
 test("an Experience page tells its story in three steps", async ({ page }) => {
@@ -54,6 +58,7 @@ test("an Experience page tells its story in three steps", async ({ page }) => {
       name: "Two inks, a few shapes and one happy overlap",
     }),
   ).toBeVisible();
+  await expect(main).toContainText("Nobody needs to draw well here.");
   await expect(main.getByRole("heading", { level: 3 })).toHaveText([
     "Find your shapes",
     "One ink, then another",
@@ -86,4 +91,16 @@ test("an unknown Experience returns 404", async ({ page }) => {
   const response = await page.goto("/experiences/no-such-experience");
 
   expect(response?.status()).toBe(404);
+});
+
+test("the print card stays tilted on hover with reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/experiences/riso-poster-night");
+
+  const print = page.getByRole("main").getByRole("figure").first();
+  await print.hover();
+
+  await expect(print).toHaveCSS("rotate", "-2deg");
 });

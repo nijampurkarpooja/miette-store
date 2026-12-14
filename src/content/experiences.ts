@@ -40,6 +40,8 @@ const records = [
       "Pull your own bright, slightly wonky posters in riso-style ink layers. First-timers very welcome.",
     description:
       "Pick two loud inks, cut some shapes and layer them into a poster that is entirely yours. Colours will overlap, edges will wander, and that is rather the point. Ira shows you how the layers work, then leaves you happily to it.",
+    storyNote:
+      "Nobody needs to draw well here. Most of the magic happens where two colours cross, so the best posters tend to come from simple shapes and a little nerve.",
     storyHeading: "Two inks, a few shapes and one happy overlap",
     storyAccent: "one happy overlap",
     steps: [
@@ -92,6 +94,8 @@ const records = [
       "Fold, cut and fill a tiny zine about anything at all, from your favourite snack to your neighbour's cat.",
     description:
       "One sheet of paper, a few clever folds and suddenly you are a publisher. Fill your pages with doodles, scraps, lists or very serious opinions about biscuits. Tara helps with the folding; the nonsense is all yours.",
+    storyNote:
+      "Zines have no rules about spelling, neatness or good taste. The wobblier the handwriting, the more it sounds like you.",
     storyHeading: "From one folded sheet to your very own zine",
     storyAccent: "your very own zine",
     steps: [
@@ -144,6 +148,8 @@ const records = [
       "Carve a little stamp of your own and print it on everything within reach.",
     description:
       "Draw something small, carve it into a soft block and press it to paper. The first print is always a surprise. Devika shows you how to hold the tools safely and how to love the lines you did not plan.",
+    storyNote:
+      "Small, simple drawings carve best, so save the detailed masterpiece for another day. A few bold lines print clearer and make a stamp you will actually use.",
     storyHeading: "A small drawing, a soft block, a first print",
     storyAccent: "a first print",
     steps: [
@@ -196,6 +202,8 @@ const records = [
       "Float colour on water, swirl it about and lift off marbled sheets that never repeat.",
     description:
       "Drop paint onto a tray, drag a comb through it and lay your paper on top. No two sheets come out alike, so there is no wrong one. Nikhil keeps the trays tidy while you make a lovely mess.",
+    storyNote:
+      "Colour floats a little differently every time, which makes marbling very kind to beginners. You could not copy your neighbour's sheet even if you tried.",
     storyHeading: "No two sheets will ever come out alike",
     storyAccent: "come out alike",
     steps: [
@@ -249,6 +257,8 @@ const records = [
       "Shape a small pot with nothing but your thumbs, a lump of clay and a bit of patience.",
     description:
       "No wheel, no fuss. Press, pinch and turn until a small bowl appears in your hands. Wobbly rims are warmly encouraged. Farah helps you smooth, mend and decorate before your pot goes off to dry.",
+    storyNote:
+      "Clay keeps every press of your thumb, and that is the charm of it. A lopsided bowl that holds your keys beats a perfect one you never made.",
     storyHeading: "Let your thumbs do the work of a wheel",
     storyAccent: "the work of a wheel",
     steps: [
@@ -301,6 +311,8 @@ const records = [
       "Paint a plain mug with stripes, spots or a portrait of your breakfast.",
     description:
       "Start with a blank mug and end with your new favourite one. Sketch first or dive straight in; dots, checks and lopsided flowers all look marvellous. Farah shares a few brush tricks for anyone who wants them.",
+    storyNote:
+      "Wet paint is forgiving, so a wobbly line can be wiped away and tried again. Plenty of favourite mugs began as a doodle on the practice tile.",
     storyHeading: "Give a plain mug your stripes and spots",
     storyAccent: "your stripes and spots",
     steps: [
@@ -317,7 +329,7 @@ const records = [
       {
         label: "Finish",
         title: "Make it last",
-        text: "A finishing treatment helps your design stay put.",
+        text: "Once the paint is dry, Farah seals your design so it stays put.",
       },
     ],
     included: [
@@ -353,6 +365,8 @@ const records = [
       "Stitch together a notebook with a cover you chose and a spine you sewed yourself.",
     description:
       "Fold your pages, punch a few holes and sew the whole thing into a book. Tara walks you through the stitch one loop at a time. Crooked thread is simply character.",
+    storyNote:
+      "Bookbinding sounds fussy, but the stitch is one short pattern repeated. Once your hands learn it, the spine very nearly sews itself.",
     storyHeading: "Sew a spine you can call your own",
     storyAccent: "call your own",
     steps: [
@@ -405,6 +419,8 @@ const records = [
       "Snip, stick and sip. An easy table of old paper, glue and hot chai.",
     description:
       "Rummage through magazines, maps and odd little scraps, then arrange them until something makes you smile. Devika keeps the chai coming and offers a nudge if the blank page stares back.",
+    storyNote:
+      "There is no plan to follow and no wrong scrap to pick. Some of the best cards begin with half a map, an old stamp and a colour you would never usually choose.",
     storyHeading: "Let the scraps pile up, then start sticking",
     storyAccent: "start sticking",
     steps: [
@@ -457,6 +473,8 @@ const records = [
       "Bring something with a hole or a stain and patch it up with cheerful, visible stitches.",
     description:
       "Bring one item that needs some love. Give it a second life with bright thread and bold patches. Nikhil shows you a few simple stitches, and the table does the rest. Mends that show are mends worth showing off.",
+    storyNote:
+      "A visible mend is a small, cheerful record of how much you love a thing. Done well, it often outlasts the fabric around it.",
     storyHeading: "Give one well-loved thing a bright second life",
     storyAccent: "bright second life",
     steps: [
@@ -504,18 +522,20 @@ const records = [
       "Learn to crochet tiny flowers to pin, gift or scatter about. Never held a hook? Perfect.",
     description:
       "A hook, some soft yarn and a few loops later, you have a flower. Farah takes it slowly, unpicks cheerfully and celebrates every petal, however unusual.",
+    storyNote:
+      "Your first flower may come out a touch lopsided, which is how most first flowers look. By the second, your hands start to remember the way round.",
     storyHeading: "You are a few loops from a flower",
     storyAccent: "from a flower",
     steps: [
       {
         label: "Loop",
         title: "Meet your hook",
-        text: "Start with a few loops, taken nice and slowly.",
+        text: "Learn to hold the hook and chain a small ring to grow your flower from.",
       },
       {
         label: "Bloom",
         title: "Round out the petals",
-        text: "Farah takes it slowly and cheerfully unpicks anything that tangles.",
+        text: "Work around the ring until the petals open out, with Farah ready to unpick any tangles.",
       },
       {
         label: "Pin",
@@ -551,6 +571,8 @@ const records = [
       "Print a plain cotton tote with carved blocks and as much colour as you dare.",
     description:
       "Choose your blocks, dab on some ink and press. Make a neat repeat or a joyful jumble. Ira shows you how to get a crisp print, and how to turn a smudge into part of the design.",
+    storyNote:
+      "A wooden block prints a little differently with every press, so no two totes ever match. That slight unevenness is what makes hand printing look alive.",
     storyHeading: "Make a tote as neat or jumbled as you like",
     storyAccent: "as you like",
     steps: [
@@ -602,6 +624,8 @@ const records = [
     summary: "Paint a handful of small postcards in thick, happy gouache.",
     description:
       "Small paper, big colour. Paint fruit, windows, a view you remember or some very confident blobs. Tara shows how gouache layers and forgives, so you can simply paint over the bits you fancy changing.",
+    storyNote:
+      "Gouache dries quickly and covers well, so a mistake simply becomes the next layer. Small cards keep things light, and each one is quick to finish.",
     storyHeading: "Paint it, change your mind, paint it again",
     storyAccent: "paint it again",
     steps: [

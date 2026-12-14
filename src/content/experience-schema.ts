@@ -39,6 +39,7 @@ const experienceSchema = z.strictObject({
   hostId: text,
   summary: text,
   description: text,
+  storyNote: text,
   storyHeading: text,
   storyAccent: text,
   steps: z.array(z.strictObject({ label: text, title: text, text })).length(3),
