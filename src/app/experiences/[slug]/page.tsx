@@ -103,9 +103,25 @@ export default async function ExperiencePage({
         <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-3xl md:grid-cols-12 lg:px-step-xl lg:py-step-4xl">
           <div className="flex flex-col gap-step-lg md:col-span-7">
             <h2 className="text-balance font-display text-display-lg-mobile lg:text-display-lg">
-              About this Experience
+              {experience.storyHeading}
             </h2>
             <p className="max-w-prose text-body-lg">{experience.description}</p>
+            <ol className="divide-y divide-dashed divide-primary border-primary border-t-2">
+              {experience.steps.map((step, index) => (
+                <li
+                  key={step.title}
+                  className="flex flex-col gap-step-sm py-step-md sm:flex-row sm:items-baseline"
+                >
+                  <span className="shrink-0 font-bold font-mono text-label-sm text-on-secondary-container uppercase sm:w-32">
+                    {String(index + 1).padStart(2, "0")} · {step.label}
+                  </span>
+                  <div>
+                    <h3 className="text-title-md">{step.title}</h3>
+                    <p className="mt-step-xs text-body-sm">{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
           {storyImages.length > 0 && (
             <div className="flex flex-col gap-step-lg md:col-span-5">

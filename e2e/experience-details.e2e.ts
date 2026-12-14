@@ -41,6 +41,28 @@ test("an Experience page shows its Host's bio and the location", async ({
   await expect(page.getByRole("main")).toContainText("Miette, Erandwane, Pune");
 });
 
+test("an Experience page tells its story in three steps", async ({ page }) => {
+  await page.goto("/experiences/riso-poster-night");
+
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", {
+      level: 2,
+      name: "Two inks, a few shapes and one happy overlap",
+    }),
+  ).toBeVisible();
+  await expect(main.getByRole("heading", { level: 3 })).toHaveText([
+    "Find your shapes",
+    "One ink, then another",
+    "Carry your posters home",
+  ]);
+  await expect(main.locator("ol > li")).toContainText([
+    "01 · Cut",
+    "02 · Layer",
+    "03 · Keep",
+  ]);
+});
+
 test("an unknown Experience returns 404", async ({ page }) => {
   const response = await page.goto("/experiences/no-such-experience");
 

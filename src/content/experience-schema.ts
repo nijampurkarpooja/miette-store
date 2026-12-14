@@ -19,6 +19,8 @@ const experienceSchema = z.strictObject({
   hostId: text,
   summary: text,
   description: text,
+  storyHeading: text,
+  steps: z.array(z.strictObject({ label: text, title: text, text })).length(3),
   included: z.array(text).min(1),
   rotationPosition: z.int().min(1).max(EXPERIENCE_COUNT),
   priceInPaise: z.int().positive(),

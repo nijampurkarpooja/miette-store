@@ -27,6 +27,25 @@ describe("Experience content", () => {
     );
   });
 
+  const step = { label: "Fold", title: "Make a start", text: "Fold it." };
+
+  it.each([
+    ["a missing storyHeading", "storyHeading", { storyHeading: undefined }],
+    ["2 steps", "steps", { steps: [step, step] }],
+    ["4 steps", "steps", { steps: [step, step, step, step] }],
+    [
+      "an empty step title",
+      "steps.1.title",
+      { steps: [step, { ...step, title: " " }, step] },
+    ],
+  ])("rejects %s", (_, field, changes) => {
+    const records = withSecondRecord(changes);
+
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
+      `Invalid Experience "exp_pocket_zine", field "${field}"`,
+    );
+  });
+
   it.each([0, -100])("rejects a price of %i paise", (priceInPaise) => {
     const records = withSecondRecord({ priceInPaise });
 
