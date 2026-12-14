@@ -112,7 +112,7 @@ export default async function ExperiencePage({
               />
             </div>
             <figure
-              className={`ink-shadow-primary -rotate-2 motion-safe:hover:rotate-0 ${SETTLE} mt-step-md border-2 border-primary bg-tertiary-container p-2 lg:absolute lg:-bottom-10 lg:-left-6 lg:mt-0 lg:w-52`}
+              className={`ink-shadow-primary -rotate-2 motion-safe:hover:rotate-0 ${SETTLE} mt-step-md border-2 border-primary bg-tertiary-container p-2 lg:absolute lg:-bottom-8 lg:-left-6 lg:mt-0 lg:w-52`}
             >
               <Image
                 src={print.path}
@@ -134,7 +134,7 @@ export default async function ExperiencePage({
             <p className="self-start bg-primary px-3 py-1 font-mono text-label-sm text-on-primary uppercase">
               The story
             </p>
-            <h2 className="group/heading text-balance font-display text-display-lg-mobile lg:text-display-lg">
+            <h2 className="group/heading w-fit text-balance font-display text-display-lg-mobile lg:text-display-lg">
               {accented(
                 experience.storyHeading,
                 experience.storyAccent,
@@ -222,7 +222,10 @@ export default async function ExperiencePage({
             </ul>
           </div>
           <div className="flex flex-col gap-step-lg md:col-span-6">
-            <section className="group/host ink-shadow-primary flex flex-col items-center gap-step-md border-2 border-primary bg-tertiary-container p-step-lg text-primary sm:flex-row md:flex-col md:items-start lg:flex-row lg:items-center">
+            <section
+              aria-labelledby="host-heading"
+              className="group/host ink-shadow-primary flex flex-col items-center gap-step-md border-2 border-primary bg-tertiary-container p-step-lg text-primary sm:flex-row md:flex-col md:items-start lg:flex-row lg:items-center"
+            >
               <Image
                 src={host.portrait.path}
                 alt={host.portrait.alt}
@@ -231,7 +234,10 @@ export default async function ExperiencePage({
                 className={`aspect-square w-full shrink-0 border-2 border-primary object-cover motion-safe:group-hover/host:-rotate-2 sm:w-40 ${SETTLE}`}
               />
               <div className="flex flex-col gap-step-xs">
-                <h2 className="font-bold font-mono text-label-sm uppercase">
+                <h2
+                  id="host-heading"
+                  className="font-bold font-mono text-label-sm uppercase"
+                >
                   Your host
                 </h2>
                 <p className="font-display text-headline-sm italic">
