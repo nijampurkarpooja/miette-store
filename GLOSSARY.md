@@ -12,10 +12,14 @@ _Avoid_: User, customer, member
 A visitor whose piece, made at Miette, sits on the Community Shelf.
 _Avoid_: Artist, seller, vendor
 
+**Host**:
+A person who runs one or more Experiences at Miette, shown on each of them with a name, bio and portrait.
+_Avoid_: Instructor, teacher, facilitator
+
 ## Programme
 
 **Experience**:
-A workshop Miette offers, with its host, price and description, independent of any date.
+A workshop Miette offers, with its Host, price and description, independent of any date.
 _Avoid_: Event, workshop type, class
 
 **Session**:

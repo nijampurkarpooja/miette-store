@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <title>Placeholder drawing of paper shapes</title>
+  <rect width="800" height="600" fill="#efe9da"/>
+  <rect x="150" y="120" width="300" height="340" fill="#14367a" transform="rotate(-8 300 290)"/>
+  <circle cx="480" cy="260" r="140" fill="#c82e1c" fill-opacity="0.85"/>
+  <path d="M370 500 520 300 670 500Z" fill="#f2b705" fill-opacity="0.9"/>
+  <path d="M120 510q40-40 80 0t80 0 80 0" fill="none" stroke="#14367a" stroke-width="10" stroke-linecap="round"/>
+</svg>
