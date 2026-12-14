@@ -7,6 +7,12 @@ import { formatPrice } from "@/lib/money";
 export const ensureStatic = "navigation";
 export const instant = false;
 
+const IMAGE_SIZES = {
+  "4:3": { width: 800, height: 600 },
+  "3:4": { width: 600, height: 800 },
+  "16:9": { width: 800, height: 450 },
+};
+
 function experienceFor(slug: string) {
   const experience = experiences.find((candidate) => candidate.slug === slug);
   if (!experience) notFound();
@@ -30,66 +36,114 @@ export default async function ExperiencePage({
 }: PageProps<"/experiences/[slug]">) {
   const { slug } = await params;
   const experience = experienceFor(slug);
-  const [hero, ...gallery] = experience.images;
+  const [hero, print, ...storyImages] = experience.images;
 
   return (
-    <article className="mx-auto grid max-w-7xl items-start gap-step-2xl px-step-md pt-step-xl pb-step-3xl lg:grid-cols-12 lg:px-step-xl lg:pt-step-2xl">
-      <div className="lg:col-span-7">
-        <h1 className="text-balance font-display text-display-lg-mobile lg:text-display-lg">
-          {experience.title}
-        </h1>
-        <p className="mt-step-sm font-display text-headline-sm text-secondary italic">
-          Hosted by {experience.host}
-        </p>
-        <p className="ink-shadow-surface-variant mt-step-lg inline-flex flex-wrap items-baseline gap-x-step-md border-2 border-primary bg-surface-container-lowest px-step-lg py-step-md">
-          <span className="font-display text-headline-lg-mobile lg:text-headline-lg">
-            {formatPrice(experience.priceInPaise)}
-          </span>
-          <span className="font-mono text-label-sm uppercase">
-            per Seat, taxes included
-          </span>
-        </p>
-        <p className="mt-step-xl max-w-prose text-body-lg">
-          {experience.description}
-        </p>
-        {gallery.length > 0 && (
-          <ul className="mt-step-xl grid gap-step-md sm:grid-cols-2">
-            {gallery.map((image) => (
-              <li key={image.path}>
+    <article>
+      <section className="border-primary border-b-2">
+        <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-2xl md:grid-cols-12 lg:gap-step-2xl lg:px-step-xl lg:pt-step-3xl lg:pb-step-4xl">
+          <div className="flex flex-col items-start gap-step-lg md:col-span-7">
+            <h1 className="text-balance font-display text-display-xl-mobile lg:text-display-xl">
+              {experience.title}
+            </h1>
+            <p className="max-w-prose text-body-lg text-on-surface-variant">
+              {experience.summary}
+            </p>
+            <dl className="grid w-full grid-cols-2 gap-step-md border-primary border-y-2 border-dashed py-step-md font-mono text-label-sm">
+              <div>
+                <dt className="text-on-surface-variant uppercase">Host</dt>
+                <dd className="font-bold">{experience.host}</dd>
+              </div>
+              <div>
+                <dt className="text-on-surface-variant uppercase">Price</dt>
+                <dd className="font-bold">
+                  {formatPrice(experience.priceInPaise)} per Seat, taxes
+                  included
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <div className="relative md:col-span-5">
+            <div className="ink-shadow-surface-variant border-2 border-primary bg-surface-container-lowest p-2.5">
+              <Image
+                src={hero.path}
+                alt={hero.alt}
+                {...IMAGE_SIZES[hero.shape]}
+                sizes="(min-width: 1280px) 500px, (min-width: 768px) 40vw, 100vw"
+                loading="eager"
+                fetchPriority="high"
+                className="h-auto w-full border border-primary"
+              />
+            </div>
+            {print && (
+              <div className="ink-shadow-primary -rotate-2 mt-step-md border-2 border-primary bg-tertiary-container p-2 lg:absolute lg:-bottom-10 lg:-left-6 lg:mt-0 lg:w-52">
                 <Image
-                  src={image.path}
-                  alt={image.alt}
-                  width={800}
-                  height={600}
-                  className="aspect-[4/3] h-auto w-full border border-primary object-cover"
+                  src={print.path}
+                  alt={print.alt}
+                  {...IMAGE_SIZES[print.shape]}
+                  sizes="(min-width: 1024px) 208px, (min-width: 768px) 40vw, 100vw"
+                  className="h-auto w-full border border-primary"
                 />
-              </li>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+      <section className="border-primary border-b-2 bg-surface-variant">
+        <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-3xl md:grid-cols-12 lg:px-step-xl lg:py-step-4xl">
+          <div className="flex flex-col gap-step-lg md:col-span-7">
+            <h2 className="text-balance font-display text-display-lg-mobile lg:text-display-lg">
+              About this Experience
+            </h2>
+            <p className="max-w-prose text-body-lg">{experience.description}</p>
+          </div>
+          {storyImages.length > 0 && (
+            <div className="flex flex-col gap-step-lg md:col-span-5">
+              {storyImages.map((image, index) => (
+                <div
+                  key={image.path}
+                  className={
+                    index % 2 === 0
+                      ? "ink-shadow-primary rotate-1 border-2 border-primary bg-surface p-step-sm"
+                      : "ink-shadow-secondary -rotate-1 border-2 border-primary bg-tertiary-container p-step-sm"
+                  }
+                >
+                  <Image
+                    src={image.path}
+                    alt={image.alt}
+                    {...IMAGE_SIZES[image.shape]}
+                    sizes="(min-width: 1280px) 500px, (min-width: 768px) 40vw, 100vw"
+                    className="h-auto w-full border border-primary"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+      <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-3xl md:grid-cols-12 lg:px-step-xl lg:py-step-4xl">
+        <section className="border-2 border-primary bg-surface-container-low p-step-lg md:col-span-6">
+          <h2 className="font-display text-headline-lg-mobile lg:text-headline-lg">
+            What's included
+          </h2>
+          <ul className="mt-step-md list-disc space-y-step-sm pl-step-lg marker:text-secondary">
+            {experience.included.map((item) => (
+              <li key={item}>{item}</li>
             ))}
           </ul>
-        )}
-        <h2 className="mt-step-xl font-display text-headline-md">
-          What's included
-        </h2>
-        <ul className="mt-step-md max-w-prose list-disc space-y-step-sm pl-step-lg marker:text-secondary">
-          {experience.included.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-        <p className="mt-step-xl max-w-prose border-primary/30 border-t-2 border-dashed pt-step-md font-mono text-label-sm uppercase">
+        </section>
+        <section className="ink-shadow-primary border-2 border-primary bg-tertiary-container p-step-lg text-primary md:col-span-6">
+          <h2 className="font-bold font-mono text-label-sm uppercase">
+            Your host
+          </h2>
+          <p className="mt-step-xs font-display text-headline-sm italic">
+            {experience.host}
+          </p>
+        </section>
+        <p className="border-primary/30 border-t-2 border-dashed pt-step-md font-mono text-label-sm uppercase md:col-span-12">
           Demo content: Miette is an invented store, so this Experience, its
           host and its price are made up.
         </p>
-      </div>
-      <div className="order-first border-2 border-primary bg-surface-container-lowest p-2.5 lg:order-none lg:col-span-5">
-        <Image
-          src={hero.path}
-          alt={hero.alt}
-          width={800}
-          height={600}
-          loading="eager"
-          fetchPriority="high"
-          className="aspect-[4/3] h-auto w-full border border-primary object-cover"
-        />
       </div>
     </article>
   );

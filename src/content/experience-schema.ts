@@ -7,6 +7,7 @@ const text = z.string().trim().min(1);
 const imageSchema = z.strictObject({
   path: z.string().regex(/^\/experiences\/[a-z0-9-]+\.(svg|jpg|png|webp)$/),
   alt: text,
+  shape: z.enum(["4:3", "3:4", "16:9"]),
   source: text,
   licence: text,
 });

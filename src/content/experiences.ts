@@ -8,12 +8,46 @@ function placeholderImages(title: string) {
   return [
     {
       path: "/experiences/placeholder.svg",
+      shape: "4:3",
       alt: `Placeholder drawing of paper shapes, standing in for a photo of ${title}`,
       source: "Placeholder drawn for this repo",
       licence: "Original drawing for this repo, no third-party material",
     },
   ];
 }
+
+const generated = {
+  source: "Generated in Google Flow from this project's own prompts",
+  licence:
+    "AI-generated for this project, under Google's terms for Flow output",
+};
+
+const risoPosterImages = [
+  {
+    path: "/experiences/riso-poster-night-1.webp",
+    shape: "4:3",
+    alt: "Four people cutting stencils and rolling ink around a long wooden table in a sunlit studio",
+    ...generated,
+  },
+  {
+    path: "/experiences/riso-poster-night-2.webp",
+    shape: "3:4",
+    alt: "A poster of overlapping circles, arches and a leaf in blue and vermilion ink on cream paper",
+    ...generated,
+  },
+  {
+    path: "/experiences/riso-poster-night-3.webp",
+    shape: "4:3",
+    alt: "Hands rolling blue and red ink with a brayer beside ink pots and cut paper stencils",
+    ...generated,
+  },
+  {
+    path: "/experiences/riso-poster-night-4.webp",
+    shape: "16:9",
+    alt: "Fresh posters laid out to dry on the studio table, with brayers and a cup of chai",
+    ...generated,
+  },
+];
 
 const records = [
   {
@@ -33,7 +67,7 @@ const records = [
     ],
     rotationPosition: 1,
     priceInPaise: 120000,
-    images: placeholderImages("Riso Poster Night"),
+    images: risoPosterImages,
   },
   {
     id: "exp_pocket_zine",
