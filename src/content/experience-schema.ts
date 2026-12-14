@@ -2,9 +2,9 @@ import { z } from "zod";
 
 export const EXPERIENCE_COUNT = 12;
 
-const text = z.string().trim().min(1);
+export const text = z.string().trim().min(1);
 
-const imageSchema = z.strictObject({
+export const imageSchema = z.strictObject({
   path: z.string().regex(/^\/experiences\/[a-z0-9-]+\.(svg|jpg|png|webp)$/),
   alt: text,
   shape: z.enum(["4:3", "3:4", "16:9"]),
@@ -16,7 +16,7 @@ const experienceSchema = z.strictObject({
   id: text,
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   title: text,
-  host: text,
+  hostId: text,
   summary: text,
   description: text,
   included: z.array(text).min(1),
@@ -27,34 +27,50 @@ const experienceSchema = z.strictObject({
 
 export type Experience = z.infer<typeof experienceSchema>;
 
-function fail(id: string, field: string, problem: string): never {
-  throw new Error(`Invalid Experience "${id}", field "${field}": ${problem}`);
+export function failFor(kind: string) {
+  return (id: string, field: string, problem: string): never => {
+    throw new Error(`Invalid ${kind} "${id}", field "${field}": ${problem}`);
+  };
 }
 
-export function validateExperiences(
+const fail = failFor("Experience");
+
+export function parseRecords<T>(
+  kind: string,
+  schema: z.ZodType<T>,
   records: readonly unknown[],
-  imageExists: (image: string) => boolean,
-): Experience[] {
-  const experiences = records.map((record, index) => {
-    const result = experienceSchema.safeParse(record);
+): T[] {
+  return records.map((record, index) => {
+    const result = schema.safeParse(record);
     if (result.success) return result.data;
     const { id } = Object(record);
     const [issue] = result.error.issues;
-    return fail(
+    return failFor(kind)(
       typeof id === "string" && id ? id : `at index ${index}`,
       issue.path.join(".") || "record",
       issue.message,
     );
   });
+}
+
+export function validateExperiences(
+  records: readonly unknown[],
+  imageExists: (image: string) => boolean,
+  hostIds: ReadonlySet<string>,
+): Experience[] {
+  const experiences = parseRecords("Experience", experienceSchema, records);
 
   const ids = new Set<string>();
   const slugs = new Set<string>();
   const positions = new Set<number>();
-  for (const { id, slug, rotationPosition, images } of experiences) {
+  for (const { id, slug, hostId, rotationPosition, images } of experiences) {
     if (ids.has(id)) fail(id, "id", "used by another record");
     if (slugs.has(slug)) fail(id, "slug", `"${slug}" is already used`);
     if (positions.has(rotationPosition)) {
       fail(id, "rotationPosition", `${rotationPosition} is already used`);
+    }
+    if (!hostIds.has(hostId)) {
+      fail(id, "hostId", `no Host with id "${hostId}"`);
     }
     const paths = new Set<string>();
     for (const [index, { path }] of images.entries()) {

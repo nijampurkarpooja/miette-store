@@ -17,15 +17,28 @@ test("an Experience page shows its title, heading and price", async ({
   await expect(page.getByRole("main")).toContainText("taxes included");
 });
 
-test("an Experience with photos shows all four of them", async ({ page }) => {
+test("an Experience with photos shows all four and the Host portrait", async ({
+  page,
+}) => {
   await page.goto("/experiences/riso-poster-night");
 
   const images = page.getByRole("main").getByRole("img");
-  await expect(images).toHaveCount(4);
+  await expect(images).toHaveCount(5);
   for (const image of await images.all()) {
     await image.scrollIntoViewIfNeeded();
     await expect(image).not.toHaveJSProperty("naturalWidth", 0);
   }
+});
+
+test("an Experience page shows its Host's bio and the location", async ({
+  page,
+}) => {
+  await page.goto("/experiences/riso-poster-night");
+
+  await expect(page.getByRole("main")).toContainText(
+    "Ira likes colour that lands a little off the line",
+  );
+  await expect(page.getByRole("main")).toContainText("Miette, Erandwane, Pune");
 });
 
 test("an unknown Experience returns 404", async ({ page }) => {
@@ -34,12 +47,12 @@ test("an unknown Experience returns 404", async ({ page }) => {
   expect(response?.status()).toBe(404);
 });
 
-test("an Experience still waiting for photos shows one image", async ({
+test("an Experience waiting for photos shows a placeholder and the Host portrait", async ({
   page,
 }) => {
   await page.goto("/experiences/pocket-zine-afternoon");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Pocket Zine Afternoon",
   );
-  await expect(page.getByRole("main").getByRole("img")).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("img")).toHaveCount(2);
 });

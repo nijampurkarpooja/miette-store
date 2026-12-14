@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { validateExperiences } from "./experience-schema.ts";
+import { hosts } from "./hosts.ts";
 
 export type { Experience } from "./experience-schema.ts";
 
@@ -54,7 +55,7 @@ const records = [
     id: "exp_riso_poster",
     slug: "riso-poster-night",
     title: "Riso Poster Night",
-    host: "Ira Vaidya",
+    hostId: "host_ira_vaidya",
     summary:
       "Pull your own bright, slightly wonky posters in riso-style ink layers. First-timers very welcome.",
     description:
@@ -73,7 +74,7 @@ const records = [
     id: "exp_pocket_zine",
     slug: "pocket-zine-afternoon",
     title: "Pocket Zine Afternoon",
-    host: "Tara Menon",
+    hostId: "host_tara_menon",
     summary:
       "Fold, cut and fill a tiny zine about anything at all, from your favourite snack to your neighbour's cat.",
     description:
@@ -92,7 +93,7 @@ const records = [
     id: "exp_carve_stamp",
     slug: "carve-a-stamp-table",
     title: "Carve-a-Stamp Table",
-    host: "Devika Rao",
+    hostId: "host_devika_rao",
     summary:
       "Carve a little stamp of your own and print it on everything within reach.",
     description:
@@ -111,7 +112,7 @@ const records = [
     id: "exp_marbling",
     slug: "paper-marbling-morning",
     title: "Paper Marbling Morning",
-    host: "Nikhil Sane",
+    hostId: "host_nikhil_sane",
     summary:
       "Float colour on water, swirl it about and lift off marbled sheets that never repeat.",
     description:
@@ -131,7 +132,7 @@ const records = [
     id: "exp_pinch_pot",
     slug: "pinch-pot-evening",
     title: "Pinch Pot Evening",
-    host: "Farah Shaikh",
+    hostId: "host_farah_shaikh",
     summary:
       "Shape a small pot with nothing but your thumbs, a lump of clay and a bit of patience.",
     description:
@@ -150,7 +151,7 @@ const records = [
     id: "exp_paint_mug",
     slug: "paint-a-mug-sunday",
     title: "Paint-a-Mug Sunday",
-    host: "Farah Shaikh",
+    hostId: "host_farah_shaikh",
     summary:
       "Paint a plain mug with stripes, spots or a portrait of your breakfast.",
     description:
@@ -169,7 +170,7 @@ const records = [
     id: "exp_notebooks",
     slug: "stitch-bound-notebooks",
     title: "Stitch-Bound Notebooks",
-    host: "Tara Menon",
+    hostId: "host_tara_menon",
     summary:
       "Stitch together a notebook with a cover you chose and a spine you sewed yourself.",
     description:
@@ -188,7 +189,7 @@ const records = [
     id: "exp_collage_chai",
     slug: "collage-and-chai",
     title: "Collage and Chai",
-    host: "Devika Rao",
+    hostId: "host_devika_rao",
     summary:
       "Snip, stick and sip. An easy table of old paper, glue and hot chai.",
     description:
@@ -207,7 +208,7 @@ const records = [
     id: "exp_mending",
     slug: "visible-mending-circle",
     title: "Visible Mending Circle",
-    host: "Nikhil Sane",
+    hostId: "host_nikhil_sane",
     summary:
       "Bring something with a hole or a stain and patch it up with cheerful, visible stitches.",
     description:
@@ -221,7 +222,7 @@ const records = [
     id: "exp_crochet",
     slug: "crochet-little-flowers",
     title: "Crochet Little Flowers",
-    host: "Farah Shaikh",
+    hostId: "host_farah_shaikh",
     summary:
       "Learn to crochet tiny flowers to pin, gift or scatter about. Never held a hook? Perfect.",
     description:
@@ -239,7 +240,7 @@ const records = [
     id: "exp_block_print",
     slug: "block-print-a-tote",
     title: "Block-Print a Tote",
-    host: "Ira Vaidya",
+    hostId: "host_ira_vaidya",
     summary:
       "Print a plain cotton tote with carved blocks and as much colour as you dare.",
     description:
@@ -258,7 +259,7 @@ const records = [
     id: "exp_gouache",
     slug: "gouache-postcards",
     title: "Gouache Postcards",
-    host: "Tara Menon",
+    hostId: "host_tara_menon",
     summary: "Paint a handful of small postcards in thick, happy gouache.",
     description:
       "Small paper, big colour. Paint fruit, windows, a view you remember or some very confident blobs. Tara shows how gouache layers and forgives, so you can simply paint over the bits you fancy changing.",
@@ -274,6 +275,8 @@ const records = [
   },
 ];
 
-export const experiences = validateExperiences(records, (image) =>
-  existsSync(join(process.cwd(), "public", image)),
+export const experiences = validateExperiences(
+  records,
+  (image) => existsSync(join(process.cwd(), "public", image)),
+  new Set(hosts.map(({ id }) => id)),
 );

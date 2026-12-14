@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { validateExperiences } from "./experience-schema.ts";
 import { experiences } from "./experiences.ts";
+import { hosts } from "./hosts.ts";
 
 const anyImage = () => true;
+const hostIds = new Set(hosts.map(({ id }) => id));
 
 function withSecondRecord(changes: Record<string, unknown>) {
   return experiences.map((experience, index) =>
@@ -20,7 +22,7 @@ describe("Experience content", () => {
   it("names the record and field of a bad value", () => {
     const records = withSecondRecord({ priceInPaise: 850.5 });
 
-    expect(() => validateExperiences(records, anyImage)).toThrow(
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
       'Invalid Experience "exp_pocket_zine", field "priceInPaise"',
     );
   });
@@ -28,15 +30,23 @@ describe("Experience content", () => {
   it.each([0, -100])("rejects a price of %i paise", (priceInPaise) => {
     const records = withSecondRecord({ priceInPaise });
 
-    expect(() => validateExperiences(records, anyImage)).toThrow(
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
       'field "priceInPaise"',
+    );
+  });
+
+  it("rejects a hostId that matches no Host", () => {
+    const records = withSecondRecord({ hostId: "host_nobody" });
+
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
+      'Invalid Experience "exp_pocket_zine", field "hostId": no Host with id "host_nobody"',
     );
   });
 
   it("names a record without an id by its position", () => {
     const records = withSecondRecord({ id: "" });
 
-    expect(() => validateExperiences(records, anyImage)).toThrow(
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
       'Invalid Experience "at index 1", field "id"',
     );
   });
@@ -49,21 +59,21 @@ describe("Experience content", () => {
   ])("rejects a repeated or out-of-range %s", (field, changes, id) => {
     const records = withSecondRecord(changes);
 
-    expect(() => validateExperiences(records, anyImage)).toThrow(
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
       `Invalid Experience "${id}", field "${field}"`,
     );
   });
 
   it("rejects a missing Rotation position", () => {
-    expect(() => validateExperiences(experiences.slice(1), anyImage)).toThrow(
-      'field "rotationPosition"',
-    );
+    expect(() =>
+      validateExperiences(experiences.slice(1), anyImage, hostIds),
+    ).toThrow('field "rotationPosition"');
   });
 
   it("rejects an Experience with no images", () => {
     const records = withSecondRecord({ images: [] });
 
-    expect(() => validateExperiences(records, anyImage)).toThrow(
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
       'Invalid Experience "exp_pocket_zine", field "images"',
     );
   });
@@ -74,7 +84,7 @@ describe("Experience content", () => {
       images: [image, { ...image, licence: " " }],
     });
 
-    expect(() => validateExperiences(records, anyImage)).toThrow(
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
       'field "images.1.licence"',
     );
   });
@@ -83,7 +93,7 @@ describe("Experience content", () => {
     const [image] = experiences[1].images;
     const records = withSecondRecord({ images: [image, image] });
 
-    expect(() => validateExperiences(records, anyImage)).toThrow(
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
       'Invalid Experience "exp_pocket_zine", field "images.1.path"',
     );
   });
@@ -94,7 +104,7 @@ describe("Experience content", () => {
       const [image] = experiences[1].images;
       const records = withSecondRecord({ images: [{ ...image, path }] });
 
-      expect(() => validateExperiences(records, anyImage)).toThrow(
+      expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
         'field "images.0.path"',
       );
     },
@@ -107,7 +117,11 @@ describe("Experience content", () => {
     });
 
     expect(() =>
-      validateExperiences(records, (path) => !path.endsWith("nope.jpg")),
+      validateExperiences(
+        records,
+        (path) => !path.endsWith("nope.jpg"),
+        hostIds,
+      ),
     ).toThrow(
       'Invalid Experience "exp_pocket_zine", field "images.1.path": no file at public/experiences/nope.jpg',
     );

@@ -2,15 +2,20 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { experiences } from "@/content/experiences";
+import { hostById } from "@/content/hosts";
 import { formatPrice } from "@/lib/money";
+import { store } from "@/lib/site";
 
 export const ensureStatic = "navigation";
 export const instant = false;
+
+const LOCATION = `Miette, ${store.locality}`;
 
 const IMAGE_SIZES = {
   "4:3": { width: 800, height: 600 },
   "3:4": { width: 600, height: 800 },
   "16:9": { width: 800, height: 450 },
+  "1:1": { width: 400, height: 400 },
 };
 
 function experienceFor(slug: string) {
@@ -37,6 +42,7 @@ export default async function ExperiencePage({
   const { slug } = await params;
   const experience = experienceFor(slug);
   const [hero, print, ...storyImages] = experience.images;
+  const host = hostById(experience.hostId);
 
   return (
     <article>
@@ -49,10 +55,14 @@ export default async function ExperiencePage({
             <p className="max-w-prose text-body-lg text-on-surface-variant">
               {experience.summary}
             </p>
-            <dl className="grid w-full grid-cols-2 gap-step-md border-primary border-y-2 border-dashed py-step-md font-mono text-label-sm">
+            <dl className="grid w-full grid-cols-2 gap-step-md sm:grid-cols-3 border-primary border-y-2 border-dashed py-step-md font-mono text-label-sm">
               <div>
                 <dt className="text-on-surface-variant uppercase">Host</dt>
-                <dd className="font-bold">{experience.host}</dd>
+                <dd className="font-bold">{host.name}</dd>
+              </div>
+              <div>
+                <dt className="text-on-surface-variant uppercase">Location</dt>
+                <dd className="font-bold">{LOCATION}</dd>
               </div>
               <div>
                 <dt className="text-on-surface-variant uppercase">Price</dt>
@@ -136,9 +146,21 @@ export default async function ExperiencePage({
           <h2 className="font-bold font-mono text-label-sm uppercase">
             Your host
           </h2>
-          <p className="mt-step-xs font-display text-headline-sm italic">
-            {experience.host}
-          </p>
+          <div className="mt-step-md flex flex-wrap items-center gap-step-md">
+            <Image
+              src={host.portrait.path}
+              alt={host.portrait.alt}
+              {...IMAGE_SIZES[host.portrait.shape]}
+              sizes="160px"
+              className="size-40 border-2 border-primary object-cover"
+            />
+            <div className="min-w-48 flex-1">
+              <p className="font-display text-headline-sm italic">
+                {host.name}
+              </p>
+              <p className="mt-step-xs text-body-sm">{host.bio}</p>
+            </div>
+          </div>
         </section>
         <p className="border-primary/30 border-t-2 border-dashed pt-step-md font-mono text-label-sm uppercase md:col-span-12">
           Demo content: Miette is an invented store, so this Experience, its
