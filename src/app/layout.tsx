@@ -1,16 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { fontVariables } from "./fonts";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Miette",
@@ -20,11 +12,24 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={fontVariables}>
+      <body className="riso-dots bg-surface font-sans text-body-md text-on-surface antialiased">
+        <a
+          href="#main"
+          className="sr-only border-2 border-primary bg-tertiary-container font-mono text-label-md text-primary uppercase [--focus-ring:var(--color-inverse-primary)] focus:not-sr-only focus:fixed focus:top-step-sm focus:left-step-sm focus:z-50 focus:px-step-md focus:py-step-sm"
+        >
+          Skip to content
+        </a>
+        <div className="flex min-h-screen flex-col lg:grid lg:grid-cols-[76px_1fr]">
+          <SiteHeader />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <main id="main" tabIndex={-1} className="flex-1">
+              {children}
+            </main>
+            <SiteFooter />
+          </div>
+        </div>
+      </body>
     </html>
   );
 }
