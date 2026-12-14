@@ -1,7 +1,9 @@
 export default function Home() {
   return (
-    <main className="flex flex-1 items-center justify-center">
-      <h1 className="text-4xl">Miette</h1>
-    </main>
+    <div className="mx-auto max-w-7xl px-step-md py-step-3xl lg:px-step-xl">
+      <h1 className="font-display text-display-xl-mobile italic md:text-display-xl">
+        Miette
+      </h1>
+    </div>
   );
 }
