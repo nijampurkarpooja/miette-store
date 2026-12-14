@@ -17,9 +17,10 @@ Next.js-specific agent rules live in @AGENTS.md (this Next.js version differs fr
 
 - `pnpm dev` starts the dev server on port 3000.
 - `pnpm lint` (Biome), `pnpm format`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+- `pnpm test:e2e` runs the Playwright tests against a production build on port 3100. Not part of `pnpm check`.
 - `pnpm check:comments` fails on any code comment outside the N2 exceptions; `pnpm check:use-server` fails on `"use server"` outside `src/server/actions/`.
 - **Check command:** `pnpm check` (lint, comment and use-server checks, typecheck, tests, build). It must pass at every commit.
-- Trap: inside Claude's sandbox, `next build` can't download Google Fonts and pnpm can't take its store lock. Run those in your own terminal until the fonts are self-hosted.
+- Trap: inside Claude's sandbox, pnpm can't take its store lock and Chromium can't launch. Install and run `pnpm test:e2e` in your own terminal.
 
 ## Conventions and traps
 
