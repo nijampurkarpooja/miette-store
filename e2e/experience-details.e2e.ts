@@ -93,6 +93,15 @@ test("an unknown Experience returns 404", async ({ page }) => {
   expect(response?.status()).toBe(404);
 });
 
+test("the print card straightens on hover", async ({ page }) => {
+  await page.goto("/experiences/riso-poster-night");
+
+  const print = page.getByRole("main").getByRole("figure").first();
+  await print.hover();
+
+  await expect(print).toHaveCSS("rotate", "0deg");
+});
+
 test("the print card stays tilted on hover with reduced motion", async ({
   page,
 }) => {
@@ -101,6 +110,7 @@ test("the print card stays tilted on hover with reduced motion", async ({
 
   const print = page.getByRole("main").getByRole("figure").first();
   await print.hover();
+  await page.waitForTimeout(500);
 
   await expect(print).toHaveCSS("rotate", "-2deg");
 });
