@@ -35,10 +35,12 @@ const experienceSchema = z.strictObject({
   id: text,
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   title: text,
+  titleAccent: text,
   hostId: text,
   summary: text,
   description: text,
   storyHeading: text,
+  storyAccent: text,
   steps: z.array(z.strictObject({ label: text, title: text, text })).length(3),
   included: z.array(text).min(1),
   rotationPosition: z.int().min(1).max(EXPERIENCE_COUNT),
@@ -84,7 +86,14 @@ export function validateExperiences(
   const ids = new Set<string>();
   const slugs = new Set<string>();
   const positions = new Set<number>();
-  for (const { id, slug, hostId, rotationPosition, images } of experiences) {
+  for (const experience of experiences) {
+    const { id, slug, hostId, rotationPosition, images } = experience;
+    if (experience.title.split(experience.titleAccent).length !== 2) {
+      fail(id, "titleAccent", "must appear exactly once in the title");
+    }
+    if (experience.storyHeading.split(experience.storyAccent).length !== 2) {
+      fail(id, "storyAccent", "must appear exactly once in the storyHeading");
+    }
     if (ids.has(id)) fail(id, "id", "used by another record");
     if (slugs.has(slug)) fail(id, "slug", `"${slug}" is already used`);
     if (positions.has(rotationPosition)) {

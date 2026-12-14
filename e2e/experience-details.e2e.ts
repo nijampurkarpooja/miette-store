@@ -13,6 +13,7 @@ test("an Experience page shows its title, heading and price", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Riso Poster Night",
   );
+  await expect(page.locator("h1 em")).toHaveText("Poster");
   await expect(page.getByRole("main")).toContainText("₹1,200");
   await expect(page.getByRole("main")).toContainText("taxes included");
 });

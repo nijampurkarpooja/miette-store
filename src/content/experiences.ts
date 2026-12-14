@@ -34,12 +34,14 @@ const records = [
     id: "exp_riso_poster",
     slug: "riso-poster-night",
     title: "Riso Poster Night",
+    titleAccent: "Poster",
     hostId: "host_ira_vaidya",
     summary:
       "Pull your own bright, slightly wonky posters in riso-style ink layers. First-timers very welcome.",
     description:
       "Pick two loud inks, cut some shapes and layer them into a poster that is entirely yours. Colours will overlap, edges will wander, and that is rather the point. Ira shows you how the layers work, then leaves you happily to it.",
     storyHeading: "Two inks, a few shapes and one happy overlap",
+    storyAccent: "one happy overlap",
     steps: [
       {
         label: "Cut",
@@ -84,12 +86,14 @@ const records = [
     id: "exp_pocket_zine",
     slug: "pocket-zine-afternoon",
     title: "Pocket Zine Afternoon",
+    titleAccent: "Zine",
     hostId: "host_tara_menon",
     summary:
       "Fold, cut and fill a tiny zine about anything at all, from your favourite snack to your neighbour's cat.",
     description:
       "One sheet of paper, a few clever folds and suddenly you are a publisher. Fill your pages with doodles, scraps, lists or very serious opinions about biscuits. Tara helps with the folding; the nonsense is all yours.",
     storyHeading: "From one folded sheet to your very own zine",
+    storyAccent: "your very own zine",
     steps: [
       {
         label: "Fold",
@@ -134,12 +138,14 @@ const records = [
     id: "exp_carve_stamp",
     slug: "carve-a-stamp-table",
     title: "Carve-a-Stamp Table",
+    titleAccent: "Stamp",
     hostId: "host_devika_rao",
     summary:
       "Carve a little stamp of your own and print it on everything within reach.",
     description:
       "Draw something small, carve it into a soft block and press it to paper. The first print is always a surprise. Devika shows you how to hold the tools safely and how to love the lines you did not plan.",
     storyHeading: "A small drawing, a soft block, a first print",
+    storyAccent: "a first print",
     steps: [
       {
         label: "Draw",
@@ -184,12 +190,14 @@ const records = [
     id: "exp_marbling",
     slug: "paper-marbling-morning",
     title: "Paper Marbling Morning",
+    titleAccent: "Marbling",
     hostId: "host_nikhil_sane",
     summary:
       "Float colour on water, swirl it about and lift off marbled sheets that never repeat.",
     description:
       "Drop paint onto a tray, drag a comb through it and lay your paper on top. No two sheets come out alike, so there is no wrong one. Nikhil keeps the trays tidy while you make a lovely mess.",
     storyHeading: "No two sheets will ever come out alike",
+    storyAccent: "come out alike",
     steps: [
       {
         label: "Drop",
@@ -235,12 +243,14 @@ const records = [
     id: "exp_pinch_pot",
     slug: "pinch-pot-evening",
     title: "Pinch Pot Evening",
+    titleAccent: "Pinch Pot",
     hostId: "host_farah_shaikh",
     summary:
       "Shape a small pot with nothing but your thumbs, a lump of clay and a bit of patience.",
     description:
       "No wheel, no fuss. Press, pinch and turn until a small bowl appears in your hands. Wobbly rims are warmly encouraged. Farah helps you smooth, mend and decorate before your pot goes off to dry.",
     storyHeading: "Let your thumbs do the work of a wheel",
+    storyAccent: "the work of a wheel",
     steps: [
       {
         label: "Pinch",
@@ -285,12 +295,14 @@ const records = [
     id: "exp_paint_mug",
     slug: "paint-a-mug-sunday",
     title: "Paint-a-Mug Sunday",
+    titleAccent: "Mug",
     hostId: "host_farah_shaikh",
     summary:
       "Paint a plain mug with stripes, spots or a portrait of your breakfast.",
     description:
       "Start with a blank mug and end with your new favourite one. Sketch first or dive straight in; dots, checks and lopsided flowers all look marvellous. Farah shares a few brush tricks for anyone who wants them.",
     storyHeading: "Give a plain mug your stripes and spots",
+    storyAccent: "your stripes and spots",
     steps: [
       {
         label: "Test",
@@ -335,12 +347,14 @@ const records = [
     id: "exp_notebooks",
     slug: "stitch-bound-notebooks",
     title: "Stitch-Bound Notebooks",
+    titleAccent: "Stitch-Bound",
     hostId: "host_tara_menon",
     summary:
       "Stitch together a notebook with a cover you chose and a spine you sewed yourself.",
     description:
       "Fold your pages, punch a few holes and sew the whole thing into a book. Tara walks you through the stitch one loop at a time. Crooked thread is simply character.",
     storyHeading: "Sew a spine you can call your own",
+    storyAccent: "call your own",
     steps: [
       {
         label: "Fold",
@@ -385,12 +399,14 @@ const records = [
     id: "exp_collage_chai",
     slug: "collage-and-chai",
     title: "Collage and Chai",
+    titleAccent: "Chai",
     hostId: "host_devika_rao",
     summary:
       "Snip, stick and sip. An easy table of old paper, glue and hot chai.",
     description:
       "Rummage through magazines, maps and odd little scraps, then arrange them until something makes you smile. Devika keeps the chai coming and offers a nudge if the blank page stares back.",
     storyHeading: "Let the scraps pile up, then start sticking",
+    storyAccent: "start sticking",
     steps: [
       {
         label: "Rummage",
@@ -435,12 +451,14 @@ const records = [
     id: "exp_mending",
     slug: "visible-mending-circle",
     title: "Visible Mending Circle",
+    titleAccent: "Mending",
     hostId: "host_nikhil_sane",
     summary:
       "Bring something with a hole or a stain and patch it up with cheerful, visible stitches.",
     description:
       "Bring one item that needs some love. Give it a second life with bright thread and bold patches. Nikhil shows you a few simple stitches, and the table does the rest. Mends that show are mends worth showing off.",
     storyHeading: "Give one well-loved thing a bright second life",
+    storyAccent: "bright second life",
     steps: [
       {
         label: "Bring",
@@ -480,12 +498,14 @@ const records = [
     id: "exp_crochet",
     slug: "crochet-little-flowers",
     title: "Crochet Little Flowers",
+    titleAccent: "Little",
     hostId: "host_farah_shaikh",
     summary:
       "Learn to crochet tiny flowers to pin, gift or scatter about. Never held a hook? Perfect.",
     description:
       "A hook, some soft yarn and a few loops later, you have a flower. Farah takes it slowly, unpicks cheerfully and celebrates every petal, however unusual.",
     storyHeading: "You are a few loops from a flower",
+    storyAccent: "from a flower",
     steps: [
       {
         label: "Loop",
@@ -525,12 +545,14 @@ const records = [
     id: "exp_block_print",
     slug: "block-print-a-tote",
     title: "Block-Print a Tote",
+    titleAccent: "Tote",
     hostId: "host_ira_vaidya",
     summary:
       "Print a plain cotton tote with carved blocks and as much colour as you dare.",
     description:
       "Choose your blocks, dab on some ink and press. Make a neat repeat or a joyful jumble. Ira shows you how to get a crisp print, and how to turn a smudge into part of the design.",
     storyHeading: "Make a tote as neat or jumbled as you like",
+    storyAccent: "as you like",
     steps: [
       {
         label: "Test",
@@ -575,11 +597,13 @@ const records = [
     id: "exp_gouache",
     slug: "gouache-postcards",
     title: "Gouache Postcards",
+    titleAccent: "Gouache",
     hostId: "host_tara_menon",
     summary: "Paint a handful of small postcards in thick, happy gouache.",
     description:
       "Small paper, big colour. Paint fruit, windows, a view you remember or some very confident blobs. Tara shows how gouache layers and forgives, so you can simply paint over the bits you fancy changing.",
     storyHeading: "Paint it, change your mind, paint it again",
+    storyAccent: "paint it again",
     steps: [
       {
         label: "Choose",

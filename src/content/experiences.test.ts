@@ -54,6 +54,25 @@ describe("Experience content", () => {
     );
   });
 
+  it.each(["titleAccent", "storyAccent"])(
+    "rejects a %s that is not in its heading",
+    (field) => {
+      const records = withSecondRecord({ [field]: "zeppelin" });
+
+      expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
+        `Invalid Experience "exp_pocket_zine", field "${field}"`,
+      );
+    },
+  );
+
+  it("rejects a titleAccent that appears twice in the title", () => {
+    const records = withSecondRecord({ titleAccent: "o" });
+
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
+      'Invalid Experience "exp_pocket_zine", field "titleAccent"',
+    );
+  });
+
   it("rejects a hostId that matches no Host", () => {
     const records = withSecondRecord({ hostId: "host_nobody" });
 

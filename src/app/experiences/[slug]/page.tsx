@@ -18,6 +18,17 @@ const IMAGE_SIZES = {
   "1:1": { width: 400, height: 400 },
 };
 
+function accented(heading: string, accent: string, colour: string) {
+  const [before, after] = heading.split(accent);
+  return (
+    <>
+      {before}
+      <em className={`font-normal italic ${colour}`}>{accent}</em>
+      {after}
+    </>
+  );
+}
+
 function experienceFor(slug: string) {
   const experience = experiences.find((candidate) => candidate.slug === slug);
   if (!experience) notFound();
@@ -52,10 +63,14 @@ export default async function ExperiencePage({
   return (
     <article>
       <section className="border-primary border-b-2">
-        <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-2xl md:grid-cols-12 lg:gap-step-2xl lg:px-step-xl lg:pt-step-3xl lg:pb-step-4xl">
+        <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-xl md:grid-cols-12 lg:px-step-xl lg:py-step-2xl">
           <div className="flex flex-col items-start gap-step-lg md:col-span-7">
             <h1 className="text-balance font-display text-display-xl-mobile lg:text-display-xl">
-              {experience.title}
+              {accented(
+                experience.title,
+                experience.titleAccent,
+                "text-secondary",
+              )}
             </h1>
             <p className="max-w-prose text-body-lg text-on-surface-variant">
               {experience.summary}
@@ -90,7 +105,7 @@ export default async function ExperiencePage({
                 className="h-auto w-full border border-primary"
               />
             </div>
-            <figure className="ink-shadow-primary -rotate-2 mt-step-md border-2 border-primary bg-tertiary-container p-2 lg:absolute lg:-bottom-16 lg:-left-6 lg:mt-0 lg:w-52">
+            <figure className="ink-shadow-primary -rotate-2 mt-step-md border-2 border-primary bg-tertiary-container p-2 lg:absolute lg:-bottom-10 lg:-left-6 lg:mt-0 lg:w-52">
               <Image
                 src={print.path}
                 alt={print.alt}
@@ -108,8 +123,15 @@ export default async function ExperiencePage({
       <section className="border-primary border-b-2 bg-surface-variant">
         <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-3xl md:grid-cols-12 lg:px-step-xl lg:py-step-4xl">
           <div className="flex flex-col gap-step-lg md:col-span-7">
+            <p className="self-start bg-primary px-3 py-1 font-mono text-label-sm text-on-primary uppercase">
+              The story
+            </p>
             <h2 className="text-balance font-display text-display-lg-mobile lg:text-display-lg">
-              {experience.storyHeading}
+              {accented(
+                experience.storyHeading,
+                experience.storyAccent,
+                "text-on-secondary-container",
+              )}
             </h2>
             <p className="max-w-prose text-body-lg">{experience.description}</p>
             <ol className="divide-y divide-dashed divide-primary border-primary border-t-2">
@@ -154,42 +176,47 @@ export default async function ExperiencePage({
           </div>
         </div>
       </section>
-      <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-3xl md:grid-cols-12 lg:px-step-xl lg:py-step-4xl">
-        <section className="border-2 border-primary bg-surface-container-low p-step-lg md:col-span-6">
-          <h2 className="font-display text-headline-lg-mobile lg:text-headline-lg">
-            What's included
-          </h2>
-          <ul className="mt-step-md list-disc space-y-step-sm pl-step-lg marker:text-secondary">
-            {experience.included.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </section>
-        <section className="ink-shadow-primary border-2 border-primary bg-tertiary-container p-step-lg text-primary md:col-span-6">
-          <h2 className="font-bold font-mono text-label-sm uppercase">
-            Your host
-          </h2>
-          <div className="mt-step-md flex flex-wrap items-center gap-step-md">
+      <section className="border-primary border-b-2">
+        <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-3xl md:grid-cols-12 lg:px-step-xl lg:py-step-4xl">
+          <div className="flex flex-col gap-step-lg md:col-span-6">
+            <div>
+              <p className="font-bold font-mono text-label-sm text-on-secondary-container uppercase">
+                Good to know
+              </p>
+              <h2 className="font-display text-headline-lg-mobile lg:text-headline-lg">
+                What's included
+              </h2>
+            </div>
+            <ul className="list-disc space-y-step-sm border-2 border-primary bg-surface-variant py-step-md pr-step-md pl-step-xl text-body-sm marker:text-secondary">
+              {experience.included.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <section className="ink-shadow-primary flex flex-wrap items-center gap-step-md border-2 border-primary bg-tertiary-container p-step-lg text-primary md:col-span-6">
             <Image
               src={host.portrait.path}
               alt={host.portrait.alt}
               {...IMAGE_SIZES[host.portrait.shape]}
-              sizes="160px"
-              className="size-40 border-2 border-primary object-cover"
+              sizes="(min-width: 640px) 160px, 100vw"
+              className="aspect-square w-full shrink-0 border-2 border-primary object-cover sm:w-40"
             />
-            <div className="min-w-48 flex-1">
+            <div className="flex min-w-48 flex-1 flex-col gap-step-xs">
+              <h2 className="font-bold font-mono text-label-sm uppercase">
+                Your host
+              </h2>
               <p className="font-display text-headline-sm italic">
                 {host.name}
               </p>
-              <p className="mt-step-xs text-body-sm">{host.bio}</p>
+              <p className="text-body-sm">{host.bio}</p>
             </div>
-          </div>
-        </section>
-        <p className="border-primary/30 border-t-2 border-dashed pt-step-md font-mono text-label-sm uppercase md:col-span-12">
-          Demo content: Miette is an invented store, so this Experience, its
-          host and its price are made up.
-        </p>
-      </div>
+          </section>
+          <p className="border-primary/30 border-t-2 border-dashed pt-step-md font-mono text-label-sm uppercase md:col-span-12">
+            Demo content: Miette is an invented store, so this Experience, its
+            host and its price are made up.
+          </p>
+        </div>
+      </section>
     </article>
   );
 }
