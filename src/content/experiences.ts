@@ -5,50 +5,22 @@ import { hosts } from "./hosts.ts";
 
 export type { Experience } from "./experience-schema.ts";
 
-function placeholderImages(title: string) {
-  return [
-    {
-      path: "/experiences/placeholder.svg",
-      shape: "4:3",
-      alt: `Placeholder drawing of paper shapes, standing in for a photo of ${title}`,
-      source: "Placeholder drawn for this repo",
-      licence: "Original drawing for this repo, no third-party material",
-    },
-  ];
-}
-
 const generated = {
   source: "Generated in Google Flow from this project's own prompts",
   licence:
     "AI-generated for this project, under Google's terms for Flow output",
 };
 
-const risoPosterImages = [
-  {
-    path: "/experiences/riso-poster-night-1.webp",
-    shape: "4:3",
-    alt: "Four people cutting stencils and rolling ink around a long wooden table in a sunlit studio",
+const shapes = ["4:3", "3:4", "4:3", "16:9"];
+
+function photos(slug: string, alts: [string, string, string, string]) {
+  return alts.map((alt, index) => ({
+    path: `/experiences/${slug}-${index + 1}.webp`,
+    shape: shapes[index],
+    alt,
     ...generated,
-  },
-  {
-    path: "/experiences/riso-poster-night-2.webp",
-    shape: "3:4",
-    alt: "A poster of overlapping circles, arches and a leaf in blue and vermilion ink on cream paper",
-    ...generated,
-  },
-  {
-    path: "/experiences/riso-poster-night-3.webp",
-    shape: "4:3",
-    alt: "Hands rolling blue and red ink with a brayer beside ink pots and cut paper stencils",
-    ...generated,
-  },
-  {
-    path: "/experiences/riso-poster-night-4.webp",
-    shape: "16:9",
-    alt: "Fresh posters laid out to dry on the studio table, with brayers and a cup of chai",
-    ...generated,
-  },
-];
+  }));
+}
 
 const records = [
   {
@@ -86,7 +58,12 @@ const records = [
     ],
     rotationPosition: 1,
     priceInPaise: 120000,
-    images: risoPosterImages,
+    images: photos("riso-poster-night", [
+      "Four people trimming stencils and rolling ink over bold posters at a long wooden table",
+      "An illustrated poster of overlapping arches, circles and a leaf in blue and vermilion ink",
+      "Hands rolling blue ink with a brayer beside cut paper stencils and ink jars",
+      "Rows of finished abstract posters laid out across the studio table with a cup",
+    ]),
   },
   {
     id: "exp_pocket_zine",
@@ -123,7 +100,12 @@ const records = [
     ],
     rotationPosition: 2,
     priceInPaise: 85000,
-    images: placeholderImages("Pocket Zine Afternoon"),
+    images: photos("pocket-zine-afternoon", [
+      "Four people folding and filling little booklets at a wooden table scattered with coloured paper",
+      "An illustration of a folded zine filled with cats, biscuits and flowers in blue and vermilion ink",
+      "Hands creasing a sheet of paper with a bone folder beside cut-out scraps and ink pads",
+      "Finished zines fanned out on a wooden table beside a ceramic cup",
+    ]),
   },
   {
     id: "exp_carve_stamp",
@@ -160,7 +142,12 @@ const records = [
     ],
     rotationPosition: 3,
     priceInPaise: 95000,
-    images: placeholderImages("Carve-a-Stamp Table"),
+    images: photos("carve-a-stamp-table", [
+      "Four people carving and printing small stamps around a table covered in test prints",
+      "An illustrated sheet of repeating bird, sun and leaf stamp prints in blue and vermilion ink",
+      "Hands carving a soft pink block surrounded by shavings, ink pads and pencil sketches",
+      "Carved stamps, carving tools and prints of birds and leaves arranged on a wooden table",
+    ]),
   },
   {
     id: "exp_marbling",
@@ -198,7 +185,12 @@ const records = [
     ],
     rotationPosition: 4,
     priceInPaise: 140000,
-    images: placeholderImages("Paper Marbling Morning"),
+    images: photos("paper-marbling-morning", [
+      "A child lifting a marbled sheet from a tray while three adults work alongside",
+      "An illustration of swirling marbled paper in blue and vermilion ink",
+      "Hands drawing a wooden comb through blue and red colour floating in a tray",
+      "Marbled sheets hanging up and laid flat to dry across the studio",
+    ]),
   },
   {
     id: "exp_pinch_pot",
@@ -235,7 +227,12 @@ const records = [
     ],
     rotationPosition: 5,
     priceInPaise: 150000,
-    images: placeholderImages("Pinch Pot Evening"),
+    images: photos("pinch-pot-evening", [
+      "A small group shaping clay bowls by hand around a long table under warm lamps",
+      "An illustration of a small hand-shaped bowl painted with leaves in blue and vermilion ink",
+      "Clay-dusted hands pinching the rim of a small pot beside a sponge and shaping tools",
+      "Rows of small unfired clay pots drying on the studio table",
+    ]),
   },
   {
     id: "exp_paint_mug",
@@ -272,7 +269,12 @@ const records = [
     ],
     rotationPosition: 6,
     priceInPaise: 130000,
-    images: placeholderImages("Paint-a-Mug Sunday"),
+    images: photos("paint-a-mug-sunday", [
+      "Adults and a child painting plain mugs together at a long wooden table",
+      "An illustration of a mug painted with flowers, spots and checks in blue and vermilion ink",
+      "Hands painting a leaf design onto a plain mug beside jars of colour and test tiles",
+      "A cluster of painted mugs with dots and flowers on the studio table",
+    ]),
   },
   {
     id: "exp_notebooks",
@@ -309,7 +311,12 @@ const records = [
     ],
     rotationPosition: 7,
     priceInPaise: 110000,
-    images: placeholderImages("Stitch-Bound Notebooks"),
+    images: photos("stitch-bound-notebooks", [
+      "Four people folding pages and stitching notebooks at a long wooden table",
+      "An illustration of a hand-sewn notebook with a leafy cover in blue and vermilion ink",
+      "Hands sewing the spine of a notebook beside an awl, a bone folder, thread and scissors",
+      "A stack of finished hand-sewn notebooks beside a ceramic cup",
+    ]),
   },
   {
     id: "exp_collage_chai",
@@ -346,7 +353,12 @@ const records = [
     ],
     rotationPosition: 8,
     priceInPaise: 80000,
-    images: placeholderImages("Collage and Chai"),
+    images: photos("collage-and-chai", [
+      "A group arranging cut paper into collages over glasses of chai",
+      "An illustrated collage of arched windows, maps and flowers in blue and vermilion ink",
+      "Hands snipping coloured scraps beside a glue stick and a glass of chai",
+      "Finished collage cards laid out in rows on the studio table",
+    ]),
   },
   {
     id: "exp_mending",
@@ -378,7 +390,12 @@ const records = [
     included: ["Threads and needles", "Patch fabric", "Darning tools on loan"],
     rotationPosition: 9,
     priceInPaise: 90000,
-    images: placeholderImages("Visible Mending Circle"),
+    images: photos("visible-mending-circle", [
+      "Four people stitching bright patches onto denim around a table heaped with fabric",
+      "An illustration of a blue fabric square covered in rows of vermilion running stitch",
+      "Hands darning a knit jumper with orange yarn over a wooden darning tool",
+      "Folded denim pieces with colourful stitched patches on the studio table",
+    ]),
   },
   {
     id: "exp_crochet",
@@ -414,7 +431,12 @@ const records = [
     ],
     rotationPosition: 10,
     priceInPaise: 90000,
-    images: placeholderImages("Crochet Little Flowers"),
+    images: photos("crochet-little-flowers", [
+      "Four people crocheting with bright yarn along a wooden table",
+      "An illustration of a crocheted flower with two leaves in blue and vermilion ink",
+      "Hands working a crochet hook beside skeins of yarn and a ball of cotton",
+      "A scatter of little crocheted flowers in blue, red and mustard on the studio table",
+    ]),
   },
   {
     id: "exp_block_print",
@@ -451,7 +473,12 @@ const records = [
     ],
     rotationPosition: 11,
     priceInPaise: 125000,
-    images: placeholderImages("Block-Print a Tote"),
+    images: photos("block-print-a-tote", [
+      "Adults and a child pressing carved blocks onto cotton tote bags",
+      "An illustrated repeat of paisley motifs in blue and vermilion ink",
+      "A hand pressing a carved wooden block onto a plain cotton bag beside ink and blocks",
+      "Printed tote bags pegged on a line to dry above the studio tables",
+    ]),
   },
   {
     id: "exp_gouache",
@@ -487,7 +514,12 @@ const records = [
     ],
     rotationPosition: 12,
     priceInPaise: 100000,
-    images: placeholderImages("Gouache Postcards"),
+    images: photos("gouache-postcards", [
+      "Adults and a child painting small postcards with round palettes at a wooden table",
+      "An illustrated postcard of fruit on a sunny windowsill in blue and vermilion ink",
+      "Hands painting a tiny landscape beside paint tubes and a well-used palette",
+      "Rows of painted postcards of leaves and fruit laid out along the table",
+    ]),
   },
 ];
 
