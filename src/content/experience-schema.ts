@@ -12,6 +12,25 @@ export const imageSchema = z.strictObject({
   licence: text,
 });
 
+const experienceImageSchema = z.discriminatedUnion("role", [
+  z.strictObject({
+    ...imageSchema.shape,
+    role: z.literal("hero"),
+    shape: z.literal("4:3"),
+  }),
+  z.strictObject({
+    ...imageSchema.shape,
+    role: z.literal("print"),
+    shape: z.literal("3:4"),
+    caption: text,
+  }),
+  z.strictObject({
+    ...imageSchema.shape,
+    role: z.literal("story"),
+    caption: text,
+  }),
+]);
+
 const experienceSchema = z.strictObject({
   id: text,
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
@@ -24,7 +43,7 @@ const experienceSchema = z.strictObject({
   included: z.array(text).min(1),
   rotationPosition: z.int().min(1).max(EXPERIENCE_COUNT),
   priceInPaise: z.int().positive(),
-  images: z.array(imageSchema).min(1),
+  images: z.array(experienceImageSchema),
 });
 
 export type Experience = z.infer<typeof experienceSchema>;
@@ -73,6 +92,10 @@ export function validateExperiences(
     }
     if (!hostIds.has(hostId)) {
       fail(id, "hostId", `no Host with id "${hostId}"`);
+    }
+    const roles = images.map(({ role }) => role).sort();
+    if (roles.join() !== "hero,print,story,story") {
+      fail(id, "images", "expected one hero, one print and two story images");
     }
     const paths = new Set<string>();
     for (const [index, { path }] of images.entries()) {

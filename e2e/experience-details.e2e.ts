@@ -65,6 +65,22 @@ test("an Experience page tells its story in three steps", async ({ page }) => {
   ]);
 });
 
+test("an Experience page captions its print and story images", async ({
+  page,
+}) => {
+  await page.goto("/experiences/riso-poster-night");
+
+  const captions = page.getByRole("main").locator("figcaption");
+  await expect(captions).toHaveText([
+    "Happy overlaps welcome",
+    "First ink, rolling on",
+    "Your posters, edges and all",
+  ]);
+  for (const caption of await captions.all()) {
+    await expect(caption).toBeVisible();
+  }
+});
+
 test("an unknown Experience returns 404", async ({ page }) => {
   const response = await page.goto("/experiences/no-such-experience");
 

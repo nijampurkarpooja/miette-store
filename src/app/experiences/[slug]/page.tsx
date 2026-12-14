@@ -41,7 +41,12 @@ export default async function ExperiencePage({
 }: PageProps<"/experiences/[slug]">) {
   const { slug } = await params;
   const experience = experienceFor(slug);
-  const [hero, print, ...storyImages] = experience.images;
+  const hero = experience.images.find((image) => image.role === "hero");
+  const print = experience.images.find((image) => image.role === "print");
+  const storyImages = experience.images.filter(
+    (image) => image.role === "story",
+  );
+  if (!hero || !print) throw new Error(`Missing images for "${slug}"`);
   const host = hostById(experience.hostId);
 
   return (
@@ -85,17 +90,18 @@ export default async function ExperiencePage({
                 className="h-auto w-full border border-primary"
               />
             </div>
-            {print && (
-              <div className="ink-shadow-primary -rotate-2 mt-step-md border-2 border-primary bg-tertiary-container p-2 lg:absolute lg:-bottom-10 lg:-left-6 lg:mt-0 lg:w-52">
-                <Image
-                  src={print.path}
-                  alt={print.alt}
-                  {...IMAGE_SIZES[print.shape]}
-                  sizes="(min-width: 1024px) 208px, (min-width: 768px) 40vw, 100vw"
-                  className="h-auto w-full border border-primary"
-                />
-              </div>
-            )}
+            <figure className="ink-shadow-primary -rotate-2 mt-step-md border-2 border-primary bg-tertiary-container p-2 lg:absolute lg:-bottom-16 lg:-left-6 lg:mt-0 lg:w-52">
+              <Image
+                src={print.path}
+                alt={print.alt}
+                {...IMAGE_SIZES[print.shape]}
+                sizes="(min-width: 1024px) 208px, (min-width: 768px) 40vw, 100vw"
+                className="h-auto w-full border border-primary"
+              />
+              <figcaption className="pt-step-sm font-mono text-label-sm text-primary uppercase">
+                {print.caption}
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -123,28 +129,29 @@ export default async function ExperiencePage({
               ))}
             </ol>
           </div>
-          {storyImages.length > 0 && (
-            <div className="flex flex-col gap-step-lg md:col-span-5">
-              {storyImages.map((image, index) => (
-                <div
-                  key={image.path}
-                  className={
-                    index % 2 === 0
-                      ? "ink-shadow-primary rotate-1 border-2 border-primary bg-surface p-step-sm"
-                      : "ink-shadow-secondary -rotate-1 border-2 border-primary bg-tertiary-container p-step-sm"
-                  }
-                >
-                  <Image
-                    src={image.path}
-                    alt={image.alt}
-                    {...IMAGE_SIZES[image.shape]}
-                    sizes="(min-width: 1280px) 500px, (min-width: 768px) 40vw, 100vw"
-                    className="h-auto w-full border border-primary"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="flex flex-col gap-step-lg md:col-span-5">
+            {storyImages.map((image, index) => (
+              <figure
+                key={image.path}
+                className={
+                  index % 2 === 0
+                    ? "ink-shadow-primary rotate-1 border-2 border-primary bg-surface p-step-sm"
+                    : "ink-shadow-secondary -rotate-1 border-2 border-primary bg-tertiary-container p-step-sm"
+                }
+              >
+                <Image
+                  src={image.path}
+                  alt={image.alt}
+                  {...IMAGE_SIZES[image.shape]}
+                  sizes="(min-width: 1280px) 500px, (min-width: 768px) 40vw, 100vw"
+                  className="h-auto w-full border border-primary"
+                />
+                <figcaption className="pt-step-sm font-mono text-label-sm text-primary uppercase">
+                  {image.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
       </section>
       <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-3xl md:grid-cols-12 lg:px-step-xl lg:py-step-4xl">

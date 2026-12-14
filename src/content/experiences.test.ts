@@ -97,10 +97,32 @@ describe("Experience content", () => {
     );
   });
 
+  const [hero, print, story, secondStory] = experiences[1].images;
+
+  it.each([
+    ["3 images", "images", [hero, print, story]],
+    ["2 heroes", "images", [hero, print, story, hero]],
+    ["a hero with a caption", "images.0", [{ ...hero, caption: "Hi" }]],
+    ["a hero that is not 4:3", "images.0.shape", [{ ...hero, shape: "3:4" }]],
+    ["a print that is not 3:4", "images.0.shape", [{ ...print, shape: "4:3" }]],
+    [
+      "a print without a caption",
+      "images.0.caption",
+      [{ ...print, caption: undefined }],
+    ],
+    ["a blank story caption", "images.0.caption", [{ ...story, caption: " " }]],
+    ["an unknown role", "images.0.role", [{ ...hero, role: "banner" }]],
+  ])("rejects %s", (_, field, images) => {
+    const records = withSecondRecord({ images });
+
+    expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
+      `Invalid Experience "exp_pocket_zine", field "${field}"`,
+    );
+  });
+
   it("checks the fields of every image", () => {
-    const [image] = experiences[1].images;
     const records = withSecondRecord({
-      images: [image, { ...image, licence: " " }],
+      images: [hero, { ...print, licence: " " }, story, secondStory],
     });
 
     expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
@@ -109,8 +131,9 @@ describe("Experience content", () => {
   });
 
   it("rejects the same image twice in one Experience", () => {
-    const [image] = experiences[1].images;
-    const records = withSecondRecord({ images: [image, image] });
+    const records = withSecondRecord({
+      images: [hero, { ...print, path: hero.path }, story, secondStory],
+    });
 
     expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
       'Invalid Experience "exp_pocket_zine", field "images.1.path"',
@@ -120,8 +143,9 @@ describe("Experience content", () => {
   it.each(["//example.com/a.jpg", "/experiences/../../package.json"])(
     "rejects the image path %s",
     (path) => {
-      const [image] = experiences[1].images;
-      const records = withSecondRecord({ images: [{ ...image, path }] });
+      const records = withSecondRecord({
+        images: [{ ...hero, path }, print, story, secondStory],
+      });
 
       expect(() => validateExperiences(records, anyImage, hostIds)).toThrow(
         'field "images.0.path"',
@@ -130,9 +154,13 @@ describe("Experience content", () => {
   );
 
   it("rejects any image that is not under public/", () => {
-    const [image] = experiences[1].images;
     const records = withSecondRecord({
-      images: [image, { ...image, path: "/experiences/nope.jpg" }],
+      images: [
+        hero,
+        { ...print, path: "/experiences/nope.jpg" },
+        story,
+        secondStory,
+      ],
     });
 
     expect(() =>
