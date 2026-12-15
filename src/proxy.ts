@@ -24,4 +24,4 @@ export async function proxy(request: NextRequest) {
   return NextResponse.rewrite(new URL("/experience-not-found", request.url));
 }
 
-export const config = { matcher: "/experiences/:slug" };
+export const config = { matcher: "/experiences/:slug([^./]+)" };
