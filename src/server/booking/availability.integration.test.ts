@@ -23,13 +23,16 @@ async function insertSession(startsAt: Date) {
 }
 
 beforeAll(async () => {
-  await db.insert(experiences).values({
-    id: "exp_riso_poster",
-    slug: "riso-poster",
-    title: "Riso Poster",
-    priceInPaise: 150000,
-    rotationPosition: 1,
-  });
+  await db
+    .insert(experiences)
+    .values({
+      id: "exp_riso_poster",
+      slug: "riso-poster",
+      title: "Riso Poster",
+      priceInPaise: 150000,
+      rotationPosition: 1,
+    })
+    .onConflictDoNothing();
 });
 
 afterAll(() => pool.end());

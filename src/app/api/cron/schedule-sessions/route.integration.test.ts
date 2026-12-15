@@ -1,0 +1,64 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import * as schema from "../../../../server/db/schema.ts";
+import { sessions } from "../../../../server/db/schema.ts";
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const db = drizzle(pool, { schema, casing: "snake_case" });
+
+vi.mock("../../../../server/db/index.ts", () => ({ getDb: () => db }));
+
+const { GET } = await import("./route.ts");
+
+function request(authorization?: string) {
+  return new Request("http://localhost/api/cron/schedule-sessions", {
+    headers: authorization ? { authorization } : {},
+  });
+}
+
+beforeEach(async () => {
+  await db.delete(sessions);
+  vi.stubEnv("CRON_SECRET", "test-secret");
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+afterAll(() => pool.end());
+
+describe("GET /api/cron/schedule-sessions", () => {
+  it.each([
+    ["no header", undefined],
+    ["wrong secret", "Bearer nope"],
+    ["wrong scheme", "Basic test-secret"],
+  ])("rejects %s with an empty 401", async (_name, header) => {
+    const response = await GET(request(header));
+    expect(response.status).toBe(401);
+    expect(await response.text()).toBe("");
+  });
+
+  it("rejects everyone when CRON_SECRET is unset or empty", async () => {
+    for (const value of [undefined, ""]) {
+      if (value === undefined) vi.stubEnv("CRON_SECRET", undefined);
+      else vi.stubEnv("CRON_SECRET", value);
+      const response = await GET(request("Bearer "));
+      expect(response.status).toBe(401);
+    }
+  });
+
+  it("syncs, schedules and reports the count with the right secret", async () => {
+    const response = await GET(request("Bearer test-secret"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ created: 6 });
+    const second = await GET(request("Bearer test-secret"));
+    expect(await second.json()).toEqual({ created: 0 });
+  });
+});
