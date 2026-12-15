@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { experiences } from "@/content/experiences";
+import { CraftFilter, CraftPills } from "./craft-filter";
 import { SessionsBoundary } from "./sessions-boundary";
 import {
   UpcomingSessions,
@@ -23,7 +24,7 @@ const tableHero = (() => {
 
 export default function ExperiencesPage() {
   return (
-    <>
+    <CraftFilter>
       <section className="border-primary border-b-2 py-step-xl lg:py-step-2xl">
         <div className="mx-auto flex max-w-7xl flex-col gap-step-xl px-step-md lg:px-step-xl">
           <div className="flex flex-wrap items-center justify-between gap-step-md">
@@ -62,6 +63,7 @@ export default function ExperiencesPage() {
                 then a Session that suits you, and leave with something finished
                 in your hands.
               </p>
+              <CraftPills />
             </div>
             <div className="md:col-span-5">
               <div className="ink-shadow-surface-variant rotate-1 border-2 border-primary bg-surface-container-lowest p-2.5">
@@ -90,6 +92,6 @@ export default function ExperiencesPage() {
           <UpcomingSessions />
         </Suspense>
       </SessionsBoundary>
-    </>
+    </CraftFilter>
   );
 }

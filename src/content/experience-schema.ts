@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { craftIds } from "./crafts.ts";
 
 export const EXPERIENCE_COUNT = 12;
 
@@ -35,6 +36,7 @@ const experienceSchema = z.strictObject({
   id: text,
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   title: text,
+  craft: z.enum(craftIds),
   titleAccent: text,
   hostId: text,
   summary: text,

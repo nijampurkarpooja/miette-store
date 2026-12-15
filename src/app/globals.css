@@ -197,3 +197,59 @@
     scroll-behavior: auto;
   }
 }
+
+[data-craft="printmaking"] [data-category]:not([data-category="printmaking"]),
+[data-craft="printmaking"]
+  [data-section]:not(:has([data-category="printmaking"])) {
+  display: none;
+}
+
+[data-craft="printmaking"]:not(:has([data-category="printmaking"]))
+  [data-empty] {
+  display: block;
+}
+
+[data-craft="paper"] [data-category]:not([data-category="paper"]),
+[data-craft="paper"] [data-section]:not(:has([data-category="paper"])) {
+  display: none;
+}
+
+[data-craft="paper"]:not(:has([data-category="paper"])) [data-empty] {
+  display: block;
+}
+
+[data-craft="clay"] [data-category]:not([data-category="clay"]),
+[data-craft="clay"] [data-section]:not(:has([data-category="clay"])) {
+  display: none;
+}
+
+[data-craft="clay"]:not(:has([data-category="clay"])) [data-empty] {
+  display: block;
+}
+
+[data-craft="textiles"] [data-category]:not([data-category="textiles"]),
+[data-craft="textiles"] [data-section]:not(:has([data-category="textiles"])) {
+  display: none;
+}
+
+[data-craft="textiles"]:not(:has([data-category="textiles"])) [data-empty] {
+  display: block;
+}
+
+[data-craft="painting"] [data-category]:not([data-category="painting"]),
+[data-craft="painting"] [data-section]:not(:has([data-category="painting"])) {
+  display: none;
+}
+
+[data-craft="painting"]:not(:has([data-category="painting"])) [data-empty] {
+  display: block;
+}
+
+[data-craft="open"] [data-category]:not([data-category="open"]),
+[data-craft="open"] [data-section]:not(:has([data-category="open"])) {
+  display: none;
+}
+
+[data-craft="open"]:not(:has([data-category="open"])) [data-empty] {
+  display: block;
+}

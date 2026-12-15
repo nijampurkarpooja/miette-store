@@ -43,7 +43,10 @@ function Spotlight({ session }: { session: UpcomingSession }) {
   const hero = heroOf(experience);
   const summary = toSessionSummary(session);
   return (
-    <section className="riso-poster-dots ground-cobalt border-primary border-b-2 py-step-3xl">
+    <section
+      data-category={experience.craft}
+      className="riso-poster-dots ground-cobalt border-primary border-b-2 py-step-3xl"
+    >
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-step-xl px-step-md md:grid-cols-12 lg:px-step-xl">
         <div className="ink-shadow-secondary -rotate-1 border-2 border-on-primary bg-surface p-2.5 md:col-span-6 lg:col-span-7">
           <Image
@@ -123,6 +126,7 @@ function SessionCard({
   );
   return (
     <article
+      data-category={experience.craft}
       className={`ink-shadow-primary flex flex-col gap-step-md border-2 border-primary p-step-lg ${
         accent
           ? "rotate-1 bg-tertiary-container text-primary md:col-span-6 lg:col-span-5"
@@ -215,6 +219,7 @@ function SmallCard({
   const first = position === 0;
   return (
     <article
+      data-category={experience.craft}
       className={`flex flex-col justify-between gap-step-md border-2 border-primary p-step-md lg:col-span-4 ${
         first
           ? "ink-shadow-primary -rotate-1 bg-surface"
@@ -275,7 +280,10 @@ function SmallCard({
 function OpenTableCard() {
   const image = heroOf(experiences[0] as Experience);
   return (
-    <article className="ink-shadow-secondary flex rotate-1 flex-col justify-between gap-step-md border-2 border-primary bg-tertiary-container p-step-md text-primary md:col-span-2 lg:col-span-4">
+    <article
+      data-category="open"
+      className="ink-shadow-secondary flex rotate-1 flex-col justify-between gap-step-md border-2 border-primary bg-tertiary-container p-step-md text-primary md:col-span-2 lg:col-span-4"
+    >
       <div className="flex flex-col gap-step-sm">
         <div className="flex items-center justify-between gap-step-sm">
           <span className={`${label} font-bold`}>Open all day</span>
@@ -335,6 +343,7 @@ export async function UpcomingSessions() {
       <Spotlight session={featured} />
       {calendar.length > 0 && (
         <section
+          data-section
           aria-labelledby="calendar-heading"
           className="border-primary border-b-2 bg-surface py-step-3xl lg:py-step-4xl"
         >
@@ -374,6 +383,7 @@ export async function UpcomingSessions() {
         </section>
       )}
       <section
+        data-section
         aria-labelledby="more-heading"
         className="border-primary border-b-2 bg-surface-variant py-step-3xl lg:py-step-4xl"
       >
@@ -404,6 +414,13 @@ export async function UpcomingSessions() {
           </div>
         </div>
       </section>
+      <p
+        data-empty
+        className="ground-cobalt hidden border-primary border-b-2 px-step-md py-step-3xl font-mono text-label-md lg:px-step-xl"
+      >
+        Nothing in that craft on the table this week. The Rotation moves on, so
+        check back soon.
+      </p>
     </>
   );
 }
