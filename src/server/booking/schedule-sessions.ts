@@ -7,33 +7,40 @@ import { planSessionStarts, SESSION_DURATION_MS } from "./rotation-slots.ts";
 
 export const UPCOMING_SESSION_COUNT = 5;
 export const SEATS_PER_SESSION = 12;
+const PARKED_POSITION_OFFSET = 1_000_000;
 const SCHEDULER_LOCK_KEY = 5_000_001;
 
 export async function syncExperiences(
   db: NodePgDatabase<typeof schema>,
 ): Promise<void> {
-  await db
-    .insert(experiences)
-    .values(
-      contentExperiences.map(
-        ({ id, slug, title, priceInPaise, rotationPosition }) => ({
-          id,
-          slug,
-          title,
-          priceInPaise,
-          rotationPosition,
-        }),
-      ),
-    )
-    .onConflictDoUpdate({
-      target: experiences.id,
-      set: {
-        slug: sql`excluded.slug`,
-        title: sql`excluded.title`,
-        priceInPaise: sql`excluded.price_in_paise`,
-        rotationPosition: sql`excluded.rotation_position`,
-      },
+  await db.transaction(async (tx) => {
+    await tx.update(experiences).set({
+      slug: sql`'unsynced:' || ${experiences.id}`,
+      rotationPosition: sql`${experiences.rotationPosition} + ${PARKED_POSITION_OFFSET}`,
     });
+    await tx
+      .insert(experiences)
+      .values(
+        contentExperiences.map(
+          ({ id, slug, title, priceInPaise, rotationPosition }) => ({
+            id,
+            slug,
+            title,
+            priceInPaise,
+            rotationPosition,
+          }),
+        ),
+      )
+      .onConflictDoUpdate({
+        target: experiences.id,
+        set: {
+          slug: sql`excluded.slug`,
+          title: sql`excluded.title`,
+          priceInPaise: sql`excluded.price_in_paise`,
+          rotationPosition: sql`excluded.rotation_position`,
+        },
+      });
+  });
 }
 
 export async function scheduleUpcomingSessions(

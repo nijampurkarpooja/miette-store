@@ -1,6 +1,6 @@
 # Experience Details loads Sessions in the browser
 
-Sessions and their Seats left live in Postgres, but `/experiences/[slug]` must stay fully static (ADR 0002). The Details page renders a client component that fetches `GET /api/experiences/[slug]/sessions` and shows loading, empty and error states. The route answers 404 for a slug that is not in content, without touching the database.
+Sessions and their Seats left live in Postgres, but `/experiences/[slug]` was meant to stay fully static (ADR 0002). ADR 0002's update made it dynamic: the page now reads Postgres after `connection()` to 404 any Experience outside the Rotation, and Sessions still load in the browser. The Details page renders a client component that fetches `GET /api/experiences/[slug]/sessions` and shows loading, empty and error states. The route answers 404 for a slug that is not in content, without touching the database.
 
 `/experiences` has no such constraint. It reads Sessions from Postgres inside `<Suspense>` after `connection()`, so the rest of the page is prerendered and the build needs no database.
 

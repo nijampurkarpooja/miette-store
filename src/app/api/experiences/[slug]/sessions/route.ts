@@ -14,7 +14,12 @@ export async function GET(
     return new Response(null, { status: 404 });
   }
   const upcoming = await listUpcomingSessions(getDb(), new Date(), slug);
-  return Response.json({
-    sessions: upcoming.map(toSessionSummary),
-  });
+  return Response.json(
+    { sessions: upcoming.map(toSessionSummary) },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+      },
+    },
+  );
 }

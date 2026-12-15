@@ -12,6 +12,7 @@ function createDb() {
   }
   const pool = new Pool({
     connectionString,
+    max: 5,
     connectionTimeoutMillis: 5_000,
     statement_timeout: 10_000,
   });

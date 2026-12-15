@@ -39,6 +39,28 @@ describe("syncExperiences", () => {
     );
     expect(rows[0].n).toBe(contentExperiences.length);
   });
+
+  it("recovers when stored positions and slugs no longer match content", async () => {
+    const [first, second] = byRotation;
+    await pool.query(
+      "update experiences set rotation_position = -1, slug = 'tmp-a' where id = $1",
+      [first.id],
+    );
+    await pool.query(
+      "update experiences set rotation_position = $1, slug = $2 where id = $3",
+      [first.rotationPosition, first.slug, second.id],
+    );
+    await syncExperiences(db);
+    const { rows } = await pool.query(
+      "select id, rotation_position, slug from experiences where id = any($1)",
+      [[first.id, second.id]],
+    );
+    expect(
+      rows.map((row) => [row.id, row.rotation_position, row.slug]).sort(),
+    ).toEqual(
+      [first, second].map((e) => [e.id, e.rotationPosition, e.slug]).sort(),
+    );
+  });
 });
 
 describe("scheduleUpcomingSessions", () => {

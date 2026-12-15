@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { cache } from "react";
 import { ExperienceSessions } from "@/components/experience-sessions";
 import { experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
@@ -38,7 +39,7 @@ function accented(heading: string, accent: string, colour: string) {
   );
 }
 
-async function experienceFor(slug: string) {
+const experienceFor = cache(async (slug: string) => {
   await connection();
   const experience = experiences.find((candidate) => candidate.slug === slug);
   if (!experience) notFound();
@@ -48,7 +49,7 @@ async function experienceFor(slug: string) {
   );
   if (!inRotation.includes(slug)) notFound();
   return experience;
-}
+});
 
 export async function generateMetadata({
   params,

@@ -12,10 +12,19 @@ export async function GET(request: Request) {
       process.env.CRON_SECRET,
     )
   ) {
+    if (!process.env.CRON_SECRET) console.error("CRON_SECRET is not set");
     return new Response(null, { status: 401 });
   }
-  const db = getDb();
-  await syncExperiences(db);
-  const created = await scheduleUpcomingSessions(db, new Date(), Math.random);
-  return Response.json({ created });
+  try {
+    const db = getDb();
+    await syncExperiences(db);
+    const created = await scheduleUpcomingSessions(db, new Date(), Math.random);
+    return Response.json({ created });
+  } catch (error) {
+    console.error(
+      "Cron schedule-sessions failed:",
+      error instanceof Error ? error.message : error,
+    );
+    return new Response(null, { status: 500 });
+  }
 }
