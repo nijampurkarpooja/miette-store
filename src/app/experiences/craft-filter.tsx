@@ -25,27 +25,31 @@ export function CraftFilter({ children }: { children: ReactNode }) {
   );
 }
 
-export function CraftPills() {
+export function CraftPills({ available }: { available: string[] }) {
   const context = useContext(CraftContext);
   if (!context) throw new Error("CraftPills needs a CraftFilter");
   return (
     <fieldset className="flex min-w-0 flex-wrap items-center gap-step-sm border-0 p-0 pt-step-xs">
       <legend className="sr-only">Filter by craft</legend>
-      {choices.map(({ id, label }) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={context.choice === id}
-          onClick={() => context.setChoice(id)}
-          className={`min-h-10 border-2 border-primary px-4 py-2 font-mono text-label-sm uppercase transition-colors ${
-            context.choice === id
-              ? "bg-primary text-on-primary"
-              : "bg-surface text-primary hover:bg-tertiary-container"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
+      {choices
+        .filter(
+          ({ id }) => id === "all" || id === "open" || available.includes(id),
+        )
+        .map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={context.choice === id}
+            onClick={() => context.setChoice(id)}
+            className={`min-h-10 border-2 border-primary px-4 py-2 font-mono text-label-sm uppercase transition-colors ${
+              context.choice === id
+                ? "bg-primary text-on-primary"
+                : "bg-surface text-primary hover:bg-tertiary-container"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
     </fieldset>
   );
 }

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { ExperienceSessions } from "@/components/experience-sessions";
 import { experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
 import { formatPrice } from "@/lib/money";
 import { store } from "@/lib/site";
+import { listScheduledExperienceSlugs } from "@/server/booking/upcoming-sessions";
+import { getDb } from "@/server/db";
 
-export const ensureStatic = "navigation";
 export const instant = false;
 
 const LOCATION = `Miette, ${store.locality}`;
@@ -36,21 +38,23 @@ function accented(heading: string, accent: string, colour: string) {
   );
 }
 
-function experienceFor(slug: string) {
+async function experienceFor(slug: string) {
+  await connection();
   const experience = experiences.find((candidate) => candidate.slug === slug);
   if (!experience) notFound();
+  const { inRotation } = await listScheduledExperienceSlugs(
+    getDb(),
+    new Date(),
+  );
+  if (!inRotation.includes(slug)) notFound();
   return experience;
-}
-
-export function generateStaticParams() {
-  return experiences.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/experiences/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const { title, summary } = experienceFor(slug);
+  const { title, summary } = await experienceFor(slug);
   return { title: `${title} · Miette`, description: summary };
 }
 
@@ -58,7 +62,7 @@ export default async function ExperiencePage({
   params,
 }: PageProps<"/experiences/[slug]">) {
   const { slug } = await params;
-  const experience = experienceFor(slug);
+  const experience = await experienceFor(slug);
   const hero = experience.images.find((image) => image.role === "hero");
   const print = experience.images.find((image) => image.role === "print");
   const storyImages = experience.images.filter(

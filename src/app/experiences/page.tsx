@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { experiences } from "@/content/experiences";
+import { AvailableCraftPills } from "./available-craft-pills";
 import { CraftFilter, CraftPills } from "./craft-filter";
 import { SessionsBoundary } from "./sessions-boundary";
 import {
@@ -63,7 +64,9 @@ export default function ExperiencesPage() {
                 then a Session that suits you, and leave with something finished
                 in your hands.
               </p>
-              <CraftPills />
+              <Suspense fallback={<CraftPills available={[]} />}>
+                <AvailableCraftPills />
+              </Suspense>
             </div>
             <div className="md:col-span-5">
               <div className="ink-shadow-surface-variant rotate-1 border-2 border-primary bg-surface-container-lowest p-2.5">
