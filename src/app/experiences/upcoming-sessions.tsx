@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { crafts } from "@/content/crafts";
 import { type Experience, experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
 import { formatPrice } from "@/lib/money";
@@ -38,13 +39,20 @@ function whenOf(summary: SessionSummary): string {
   return `${formatSessionDate(summary.startsAt)} · ${formatSessionTimes(summary.startsAt, summary.endsAt)}`;
 }
 
-function Spotlight({ session }: { session: UpcomingSession }) {
+function Spotlight({
+  session,
+  forCraft = false,
+}: {
+  session: UpcomingSession;
+  forCraft?: boolean;
+}) {
   const experience = experienceOf(session);
   const hero = heroOf(experience);
   const summary = toSessionSummary(session);
   return (
     <section
       data-category={experience.craft}
+      data-spotlight={forCraft ? experience.craft : undefined}
       className="riso-poster-dots ground-cobalt border-primary border-b-2 py-step-3xl"
     >
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-step-xl px-step-md md:grid-cols-12 lg:px-step-xl">
@@ -66,7 +74,9 @@ function Spotlight({ session }: { session: UpcomingSession }) {
               {seatsBadge(session.seatsLeft)}
             </span>
             <span className={`${label} text-inverse-primary`}>
-              Up next at the table
+              {forCraft
+                ? `Next in ${crafts.find((craft) => craft.id === experience.craft)?.label}`
+                : "Up next at the table"}
             </span>
           </div>
           <p className="font-mono text-inverse-primary text-label-md uppercase">
@@ -277,8 +287,78 @@ function SmallCard({
   );
 }
 
+const OPEN_TABLE_CARD = {
+  path: "/open-table/card.webp",
+  alt: "A visitor sketching at the long Miette table with a cup of chai and a tin of pencils",
+};
+
+const OPEN_TABLE_SPOTLIGHT = {
+  path: "/open-table/spotlight.webp",
+  alt: "Visitors working on their own small projects along the long Miette table in the afternoon light",
+};
+
+function OpenTableSpotlight() {
+  return (
+    <section
+      data-category="open"
+      data-spotlight="open"
+      className="riso-poster-dots ground-cobalt border-primary border-b-2 py-step-3xl"
+    >
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-step-xl px-step-md md:grid-cols-12 lg:px-step-xl">
+        <div className="ink-shadow-secondary rotate-1 border-2 border-on-primary bg-surface p-2.5 md:col-span-6 lg:col-span-7">
+          <Image
+            src={OPEN_TABLE_SPOTLIGHT.path}
+            alt={OPEN_TABLE_SPOTLIGHT.alt}
+            width={1280}
+            height={720}
+            sizes="(min-width: 1024px) 700px, 100vw"
+            className="aspect-[16/9] w-full border border-primary object-cover"
+          />
+        </div>
+        <div className="flex flex-col gap-step-md md:col-span-6 lg:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-step-sm">
+            <span
+              className={`${label} border border-on-primary bg-tertiary-container px-3 py-1 font-bold text-primary`}
+            >
+              Drop-in · Free
+            </span>
+            <span className={`${label} text-inverse-primary`}>
+              Always at the table
+            </span>
+          </div>
+          <h2 className="text-balance font-display text-display-lg-mobile lg:text-display-lg">
+            Open Table
+          </h2>
+          <p className="text-pretty text-body-md text-on-primary/90">
+            Free, unbooked making at Miette&apos;s table, open whenever no
+            workshop is running. Pull up a stool, bring a project and stay as
+            long as you like.
+          </p>
+          <div className="grid grid-cols-2 gap-step-md border-on-primary/35 border-y border-dashed py-step-sm font-mono text-label-sm">
+            <p>
+              <span className="block text-inverse-primary">WHEN</span>
+              Whenever no workshop is on
+            </p>
+            <p>
+              <span className="block text-inverse-primary">COST</span>
+              Free, no booking
+            </p>
+          </div>
+          <div className="pt-step-xs">
+            <Link
+              href="/visit-us"
+              className="ink-shadow-primary inline-flex items-center gap-step-sm border-2 border-on-primary bg-secondary px-step-xl py-step-md font-mono text-label-md text-on-secondary uppercase hover:bg-tertiary-container hover:text-primary"
+            >
+              Plan your visit <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function OpenTableCard() {
-  const image = heroOf(experiences[0] as Experience);
   return (
     <article
       data-category="open"
@@ -294,8 +374,8 @@ function OpenTableCard() {
           </span>
         </div>
         <Image
-          src={image.path}
-          alt={image.alt}
+          src={OPEN_TABLE_CARD.path}
+          alt={OPEN_TABLE_CARD.alt}
           width={640}
           height={480}
           sizes="(min-width: 1024px) 400px, 100vw"
@@ -338,9 +418,20 @@ export async function UpcomingSessions() {
   }
   const calendar = rest.slice(0, 2);
   const more = rest.slice(2, 4);
+  const craftSpotlights = new Map<string, UpcomingSession>();
+  for (const session of rest) {
+    const craft = experienceOf(session).craft;
+    if (craft !== experienceOf(featured).craft && !craftSpotlights.has(craft)) {
+      craftSpotlights.set(craft, session);
+    }
+  }
   return (
     <>
       <Spotlight session={featured} />
+      {[...craftSpotlights.values()].map((session) => (
+        <Spotlight key={session.id} session={session} forCraft />
+      ))}
+      <OpenTableSpotlight />
       {calendar.length > 0 && (
         <section
           data-section
