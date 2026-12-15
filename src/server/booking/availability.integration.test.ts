@@ -1,0 +1,82 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { experiences, sessions } from "../db/schema.ts";
+import { seatsLeft } from "./availability.ts";
+
+const NOW = new Date("2026-06-01T10:00:00.000Z");
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const db = drizzle(pool, { casing: "snake_case" });
+
+async function insertSession(startsAt: Date) {
+  const [row] = await db
+    .insert(sessions)
+    .values({
+      experienceId: "exp_riso_poster",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 2 * 60 * 60 * 1000),
+      priceInPaise: 150000,
+      seats: 8,
+    })
+    .returning({ id: sessions.id });
+  return row.id;
+}
+
+beforeAll(async () => {
+  await db.insert(experiences).values({
+    id: "exp_riso_poster",
+    slug: "riso-poster",
+    title: "Riso Poster",
+    priceInPaise: 150000,
+    rotationPosition: 1,
+  });
+});
+
+afterAll(() => pool.end());
+
+describe("sessions table rules", () => {
+  const startsAt = new Date("2026-07-01T10:00:00.000Z");
+  const valid = {
+    experienceId: "exp_riso_poster",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 60 * 60 * 1000),
+    priceInPaise: 150000,
+    seats: 8,
+  };
+
+  it("rejects a Session that ends before it starts", async () => {
+    await expect(
+      db.insert(sessions).values({ ...valid, endsAt: startsAt }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects a Session with no Seats", async () => {
+    await expect(
+      db.insert(sessions).values({ ...valid, seats: 0 }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects a second Session of the same Experience at the same time", async () => {
+    await db.insert(sessions).values(valid);
+    await expect(db.insert(sessions).values(valid)).rejects.toThrow();
+  });
+});
+
+describe("seatsLeft", () => {
+  it("returns the capacity of a future Session", async () => {
+    const id = await insertSession(new Date("2026-06-02T10:00:00.000Z"));
+    expect(await seatsLeft(db, id, NOW)).toBe(8);
+  });
+
+  it("returns 0 once the Session has started, including at the start instant", async () => {
+    const id = await insertSession(NOW);
+    expect(await seatsLeft(db, id, NOW)).toBe(0);
+    expect(await seatsLeft(db, id, new Date(NOW.getTime() + 1))).toBe(0);
+  });
+
+  it("returns null for an unknown Session", async () => {
+    expect(
+      await seatsLeft(db, "00000000-0000-4000-8000-000000000000", NOW),
+    ).toBeNull();
+  });
+});
