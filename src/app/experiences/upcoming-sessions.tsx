@@ -63,7 +63,7 @@ function Spotlight({ session }: { session: UpcomingSession }) {
               {seatsBadge(session.seatsLeft)}
             </span>
             <span className={`${label} text-inverse-primary`}>
-              Next Session
+              Up next at the table
             </span>
           </div>
           <p className="font-mono text-inverse-primary text-label-md uppercase">
@@ -322,8 +322,8 @@ export async function UpcomingSessions() {
     return (
       <section className="ground-cobalt border-primary border-b-2 py-step-3xl">
         <p className="mx-auto max-w-7xl px-step-md font-mono text-label-md lg:px-step-xl">
-          No upcoming Sessions yet. New dates are added regularly, so check back
-          soon.
+          The table is being reset. New dates land here soon, so check back
+          shortly.
         </p>
       </section>
     );
@@ -357,7 +357,7 @@ export async function UpcomingSessions() {
                 </h2>
               </div>
               <span className={`${label} text-on-surface-variant`}>
-                Prices include all taxes
+                Materials &amp; a pot of warm chai, on the house
               </span>
             </div>
             <div className="grid grid-cols-1 items-start gap-step-xl md:grid-cols-12">

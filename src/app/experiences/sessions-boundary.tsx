@@ -10,7 +10,7 @@ function SessionsFallback(
   return (
     <div role="alert" className="flex flex-col items-start gap-step-md">
       <p className="font-mono text-label-md text-on-primary">
-        We couldn't load the upcoming Sessions.
+        The calendar got a little smudged. Give it another go.
       </p>
       <button
         type="button"

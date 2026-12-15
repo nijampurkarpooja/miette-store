@@ -50,7 +50,9 @@ export function ExperienceSessions({ slug }: { slug: string }) {
   if (state.status === "error") {
     return (
       <div role="alert" className="flex flex-col items-start gap-step-md">
-        <p className={message}>We couldn't load the upcoming Sessions.</p>
+        <p className={message}>
+          The calendar got a little smudged. Give it another go.
+        </p>
         <button
           type="button"
           onClick={() => {
@@ -67,8 +69,8 @@ export function ExperienceSessions({ slug }: { slug: string }) {
   if (state.sessions.length === 0) {
     return (
       <p className={message}>
-        No upcoming Sessions yet. New dates are added regularly, so check back
-        soon.
+        Nothing on the calendar for this one just now. The table fills up again
+        soon, so check back shortly.
       </p>
     );
   }
