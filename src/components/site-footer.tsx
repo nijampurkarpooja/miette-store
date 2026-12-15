@@ -11,6 +11,11 @@ const sectionLabel = "font-mono text-label-sm text-inverse-primary uppercase";
 const linkStyle =
   "underline-offset-4 transition-[color,translate] duration-state-change hover:text-inverse-primary hover:underline motion-safe:hover:translate-x-1";
 
+const policies = [
+  { label: "Privacy", href: "/privacy" },
+  { label: "Refunds and cancellation", href: "/refunds" },
+];
+
 function StudioStrip() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-step-sm border-on-primary/35 border-b-2 border-dashed pb-step-md font-mono text-label-sm uppercase">
@@ -69,6 +74,21 @@ function FooterInfo() {
         <p className={sectionLabel}>Explore</p>
         <ul className="mt-step-sm">
           {chapters.map(({ label, href }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className={`inline-flex min-h-10 items-center ${linkStyle}`}
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <nav aria-label="Policies" className="lg:col-span-3">
+        <p className={sectionLabel}>Policies</p>
+        <ul className="mt-step-sm">
+          {policies.map(({ label, href }) => (
             <li key={href}>
               <Link
                 href={href}
