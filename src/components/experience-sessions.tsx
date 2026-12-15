@@ -1,0 +1,82 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { SessionRow } from "@/components/session-row";
+import {
+  type SessionSummary,
+  sessionsResponseSchema,
+} from "@/lib/session-schema";
+
+type State =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; sessions: SessionSummary[] };
+
+const message = "font-mono text-label-md text-on-primary";
+
+export function ExperienceSessions({ slug }: { slug: string }) {
+  const [state, setState] = useState<State>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/experiences/${slug}/sessions`, {
+      signal: controller.signal,
+      cache: attempt === 0 ? "default" : "no-store",
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Status ${response.status}`);
+        return response.json();
+      })
+      .then((body) => {
+        const { sessions } = sessionsResponseSchema.parse(body);
+        setState({ status: "ready", sessions });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error(error);
+        setState({ status: "error" });
+      });
+    return () => controller.abort();
+  }, [slug, attempt]);
+
+  if (state.status === "loading") {
+    return (
+      <p role="status" className={`${message} animate-pulse`}>
+        Checking upcoming Sessions…
+      </p>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-step-md">
+        <p className={message}>We couldn't load the upcoming Sessions.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setState({ status: "loading" });
+            setAttempt((count) => count + 1);
+          }}
+          className="min-h-12 border-2 border-on-primary bg-tertiary-container px-step-lg font-bold font-mono text-label-md text-primary uppercase hover:bg-surface-variant"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (state.sessions.length === 0) {
+    return (
+      <p className={message}>
+        No upcoming Sessions yet. New dates are added regularly, so check back
+        soon.
+      </p>
+    );
+  }
+  return (
+    <ul className="flex list-[''] flex-col gap-step-md">
+      {state.sessions.map((session) => (
+        <SessionRow key={session.id} session={session} />
+      ))}
+    </ul>
+  );
+}

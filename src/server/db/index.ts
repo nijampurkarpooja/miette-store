@@ -10,7 +10,11 @@ function createDb() {
   if (!connectionString) {
     throw new Error("DATABASE_URL is not set");
   }
-  const pool = new Pool({ connectionString });
+  const pool = new Pool({
+    connectionString,
+    connectionTimeoutMillis: 5_000,
+    statement_timeout: 10_000,
+  });
   pool.on("error", (error) => {
     console.error("Postgres pool error:", error.message);
   });

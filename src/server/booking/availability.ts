@@ -2,6 +2,13 @@ import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { sessions } from "../db/schema.ts";
 
+export function seatsAvailable(
+  session: { startsAt: Date; seats: number },
+  now: Date,
+): number {
+  return session.startsAt <= now ? 0 : session.seats;
+}
+
 export async function seatsLeft(
   db: NodePgDatabase,
   sessionId: string,
@@ -12,5 +19,5 @@ export async function seatsLeft(
     .from(sessions)
     .where(eq(sessions.id, sessionId));
   if (!session) return null;
-  return session.startsAt <= now ? 0 : session.seats;
+  return seatsAvailable(session, now);
 }

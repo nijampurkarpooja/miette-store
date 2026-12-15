@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { ExperienceSessions } from "@/components/experience-sessions";
 import { experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
 import { formatPrice } from "@/lib/money";
@@ -255,6 +256,35 @@ export default async function ExperiencePage({
                 its price are made up.
               </p>
             </aside>
+          </div>
+        </div>
+      </section>
+      <section
+        id="sessions"
+        aria-labelledby="sessions-heading"
+        className="riso-poster-dots ground-cobalt"
+      >
+        <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-3xl md:grid-cols-12 lg:px-step-xl lg:py-step-4xl">
+          <div className="flex flex-col gap-step-md md:col-span-5">
+            <p className="font-mono text-inverse-primary text-label-md uppercase">
+              Join the table
+            </p>
+            <h2
+              id="sessions-heading"
+              className="text-balance font-display text-display-lg-mobile text-on-primary lg:text-display-lg"
+            >
+              Upcoming{" "}
+              <em className="font-normal text-inverse-primary italic">
+                Sessions
+              </em>
+            </h2>
+            <p className="text-pretty text-body-md text-on-primary/90">
+              Each Session is one dated run of {experience.title}. Seats are
+              counted when you open this page.
+            </p>
+          </div>
+          <div className="md:col-span-7">
+            <ExperienceSessions slug={slug} />
           </div>
         </div>
       </section>

@@ -1,0 +1,358 @@
+import Image from "next/image";
+import Link from "next/link";
+import { connection } from "next/server";
+import { type Experience, experiences } from "@/content/experiences";
+import { hostById } from "@/content/hosts";
+import { formatPrice } from "@/lib/money";
+import { type SessionSummary, toSessionSummary } from "@/lib/session-schema";
+import { formatSessionDate, formatSessionTimes } from "@/lib/session-time";
+import {
+  listUpcomingSessions,
+  type UpcomingSession,
+} from "@/server/booking/upcoming-sessions";
+import { getDb } from "@/server/db";
+
+const label = "font-mono text-label-sm uppercase";
+
+function experienceOf(session: UpcomingSession): Experience {
+  const experience = experiences.find(
+    (candidate) => candidate.slug === session.experienceSlug,
+  );
+  if (!experience)
+    throw new Error(`No content for "${session.experienceSlug}"`);
+  return experience;
+}
+
+function heroOf(experience: Experience) {
+  const hero = experience.images.find((image) => image.role === "hero");
+  if (!hero) throw new Error(`Missing hero for "${experience.slug}"`);
+  return hero;
+}
+
+function seatsBadge(seatsLeft: number): string {
+  if (seatsLeft === 0) return "Fully booked";
+  return seatsLeft === 1 ? "1 Seat left" : `${seatsLeft} Seats left`;
+}
+
+function whenOf(summary: SessionSummary): string {
+  return `${formatSessionDate(summary.startsAt)} · ${formatSessionTimes(summary.startsAt, summary.endsAt)}`;
+}
+
+function Spotlight({ session }: { session: UpcomingSession }) {
+  const experience = experienceOf(session);
+  const hero = heroOf(experience);
+  const summary = toSessionSummary(session);
+  return (
+    <section className="riso-poster-dots ground-cobalt border-primary border-b-2 py-step-3xl">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-step-xl px-step-md md:grid-cols-12 lg:px-step-xl">
+        <div className="ink-shadow-secondary -rotate-1 border-2 border-on-primary bg-surface p-2.5 md:col-span-6 lg:col-span-7">
+          <Image
+            src={hero.path}
+            alt={hero.alt}
+            width={1280}
+            height={720}
+            sizes="(min-width: 1024px) 700px, 100vw"
+            className="aspect-[16/9] w-full border border-primary object-cover"
+          />
+        </div>
+        <div className="flex flex-col gap-step-md md:col-span-6 lg:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-step-sm">
+            <span
+              className={`${label} border border-on-primary bg-tertiary-container px-3 py-1 font-bold text-primary`}
+            >
+              {seatsBadge(session.seatsLeft)}
+            </span>
+            <span className={`${label} text-inverse-primary`}>
+              Next Session
+            </span>
+          </div>
+          <p className="font-mono text-inverse-primary text-label-md uppercase">
+            <time dateTime={summary.startsAt}>{whenOf(summary)}</time>
+          </p>
+          <h2 className="text-balance font-display text-display-lg-mobile lg:text-display-lg">
+            {experience.title}
+          </h2>
+          <p className="text-pretty text-body-md text-on-primary/90">
+            {experience.summary}
+          </p>
+          <div className="grid grid-cols-2 gap-step-md border-on-primary/35 border-y border-dashed py-step-sm font-mono text-label-sm">
+            <p>
+              <span className="block text-inverse-primary">HOST</span>
+              {hostById(experience.hostId).name}
+            </p>
+            <p>
+              <span className="block text-inverse-primary">PRICE</span>
+              {formatPrice(session.priceInPaise)} per Seat
+            </p>
+          </div>
+          <div className="pt-step-xs">
+            <Link
+              href={`/experiences/${experience.slug}`}
+              className="ink-shadow-primary inline-flex items-center gap-step-sm border-2 border-on-primary bg-secondary px-step-xl py-step-md font-mono text-label-md text-on-secondary uppercase hover:bg-tertiary-container hover:text-primary"
+            >
+              View workshop details <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SessionCard({
+  session,
+  index,
+  accent,
+}: {
+  session: UpcomingSession;
+  index: number;
+  accent: boolean;
+}) {
+  const experience = experienceOf(session);
+  const hero = heroOf(experience);
+  const summary = toSessionSummary(session);
+  return (
+    <article
+      className={`ink-shadow-primary flex flex-col gap-step-md border-2 border-primary p-step-lg ${
+        accent
+          ? "rotate-1 bg-tertiary-container md:col-span-6 lg:col-span-5"
+          : "bg-surface-container-low md:col-span-6 lg:col-span-7"
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-step-sm">
+        <p className="flex items-center gap-step-sm">
+          <span className="font-display text-headline-lg leading-none">
+            {String(index).padStart(2, "0")}
+          </span>
+          <time
+            dateTime={summary.startsAt}
+            className={`${label} font-bold ${accent ? "" : "text-on-secondary-container"}`}
+          >
+            {whenOf(summary)}
+          </time>
+        </p>
+        <span
+          className={`${label} px-3 py-1 ${accent ? "bg-primary text-on-primary" : "border border-primary bg-tertiary-container text-primary"}`}
+        >
+          {seatsBadge(session.seatsLeft)}
+        </span>
+      </div>
+      <Image
+        src={hero.path}
+        alt={hero.alt}
+        width={960}
+        height={540}
+        sizes="(min-width: 1024px) 560px, 100vw"
+        className="aspect-[16/9] w-full border-2 border-primary object-cover"
+      />
+      <div className="flex flex-col gap-step-xs">
+        <h3
+          className={`font-display text-headline-md ${accent ? "italic" : ""}`}
+        >
+          {experience.title}
+        </h3>
+        <p
+          className={`text-pretty text-body-md ${accent ? "" : "text-on-surface-variant"}`}
+        >
+          {experience.summary}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-step-md border-primary border-t border-dashed pt-step-sm">
+        <p className="font-mono text-label-sm">
+          Host: <strong>{hostById(experience.hostId).name}</strong> ·{" "}
+          <strong>{formatPrice(session.priceInPaise)}</strong>
+        </p>
+        <Link
+          href={`/experiences/${experience.slug}`}
+          className="font-bold font-mono text-label-md text-on-secondary-container uppercase hover:text-primary"
+        >
+          Explore details<span className="sr-only"> of {experience.title}</span>{" "}
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function SmallCard({ session }: { session: UpcomingSession }) {
+  const experience = experienceOf(session);
+  const hero = heroOf(experience);
+  const summary = toSessionSummary(session);
+  return (
+    <article className="flex flex-col justify-between gap-step-md border-2 border-primary bg-surface p-step-md lg:col-span-3">
+      <div className="flex flex-col gap-step-sm">
+        <div className="flex flex-wrap items-center justify-between gap-step-sm">
+          <time
+            dateTime={summary.startsAt}
+            className={`${label} font-bold text-primary`}
+          >
+            {formatSessionDate(summary.startsAt)}
+          </time>
+          <span className={`${label} bg-primary px-2.5 py-0.5 text-on-primary`}>
+            {seatsBadge(session.seatsLeft)}
+          </span>
+        </div>
+        <Image
+          src={hero.path}
+          alt={hero.alt}
+          width={640}
+          height={480}
+          sizes="(min-width: 1024px) 300px, 100vw"
+          className="aspect-[4/3] w-full border border-primary object-cover"
+        />
+        <h3 className="font-display text-headline-sm">{experience.title}</h3>
+        <p className="text-pretty text-body-sm text-on-surface-variant">
+          {formatSessionTimes(summary.startsAt, summary.endsAt)}
+        </p>
+      </div>
+      <div className="flex items-center justify-between gap-step-sm border-primary border-t border-dashed pt-step-sm">
+        <span className="font-mono text-label-sm">
+          {formatPrice(session.priceInPaise)}
+        </span>
+        <Link
+          href={`/experiences/${experience.slug}`}
+          className="font-mono text-label-sm text-on-secondary-container uppercase underline underline-offset-4 hover:text-primary"
+        >
+          View details<span className="sr-only"> of {experience.title}</span> →
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function OpenTableCard() {
+  return (
+    <article className="ink-shadow-secondary flex rotate-1 flex-col justify-between gap-step-md border-2 border-primary bg-tertiary-container p-step-md text-primary lg:col-span-3">
+      <div className="flex flex-col gap-step-sm">
+        <span
+          className={`${label} self-start border border-primary bg-surface px-2.5 py-0.5`}
+        >
+          Free · No booking
+        </span>
+        <h3 className="font-display text-headline-sm italic">Open Table</h3>
+        <p className="text-pretty text-body-sm">
+          Pull up a stool at the long table whenever no workshop is running.
+          Bring a project or borrow something from the shelf.
+        </p>
+      </div>
+      <div className="border-primary border-t border-dashed pt-step-sm">
+        <Link
+          href="/visit-us"
+          className="font-mono text-label-sm uppercase underline underline-offset-4 hover:text-on-secondary-container"
+        >
+          Hours &amp; directions →
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+export async function UpcomingSessions() {
+  await connection();
+  const upcoming = await listUpcomingSessions(getDb(), new Date());
+  const [featured, ...rest] = upcoming;
+  if (!featured) {
+    return (
+      <section className="ground-cobalt border-primary border-b-2 py-step-3xl">
+        <p className="mx-auto max-w-7xl px-step-md font-mono text-label-md lg:px-step-xl">
+          No upcoming Sessions yet. New dates are added regularly, so check back
+          soon.
+        </p>
+      </section>
+    );
+  }
+  const calendar = rest.slice(0, 2);
+  const more = rest.slice(2);
+  return (
+    <>
+      <Spotlight session={featured} />
+      {calendar.length > 0 && (
+        <section
+          aria-labelledby="calendar-heading"
+          className="border-primary border-b-2 bg-surface py-step-3xl lg:py-step-4xl"
+        >
+          <div className="mx-auto flex max-w-7xl flex-col gap-step-2xl px-step-md lg:px-step-xl">
+            <div className="flex flex-wrap items-end justify-between gap-step-md">
+              <div>
+                <p
+                  className={`${label} block font-bold text-on-secondary-container`}
+                >
+                  Upcoming Sessions
+                </p>
+                <h2
+                  id="calendar-heading"
+                  className="font-display text-display-lg-mobile text-primary lg:text-display-lg"
+                >
+                  On the{" "}
+                  <em className="font-normal text-secondary italic">
+                    calendar.
+                  </em>
+                </h2>
+              </div>
+              <span className={`${label} text-on-surface-variant`}>
+                Prices include all taxes
+              </span>
+            </div>
+            <div className="grid grid-cols-1 items-start gap-step-xl md:grid-cols-12">
+              {calendar.map((session, position) => (
+                <SessionCard
+                  key={session.id}
+                  session={session}
+                  index={position + 1}
+                  accent={position % 2 === 1}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+      <section
+        aria-labelledby="more-heading"
+        className="border-primary border-b-2 bg-surface-variant py-step-3xl lg:py-step-4xl"
+      >
+        <div className="mx-auto flex max-w-7xl flex-col gap-step-2xl px-step-md lg:px-step-xl">
+          <div>
+            <p className={`${label} block font-bold text-primary`}>
+              More ways to join
+            </p>
+            <h2
+              id="more-heading"
+              className="font-display text-display-lg-mobile text-primary lg:text-display-lg"
+            >
+              More dates &amp;{" "}
+              <em className="font-normal text-on-secondary-container italic">
+                Open Table.
+              </em>
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 items-stretch gap-step-xl md:grid-cols-2 lg:grid-cols-12">
+            {more.map((session) => (
+              <SmallCard key={session.id} session={session} />
+            ))}
+            <OpenTableCard />
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+export function UpcomingSessionsSkeleton() {
+  return (
+    <section className="ground-cobalt border-primary border-b-2 py-step-3xl">
+      <div
+        role="status"
+        className="mx-auto grid max-w-7xl gap-step-md px-step-md md:grid-cols-2 lg:px-step-xl"
+      >
+        <span className="sr-only">Loading upcoming Sessions</span>
+        {[0, 1].map((index) => (
+          <div
+            key={index}
+            aria-hidden="true"
+            className="h-64 animate-pulse border-2 border-on-primary bg-surface/20"
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
