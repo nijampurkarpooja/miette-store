@@ -3,8 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { experiences } from "@/content/experiences";
-import { hostById } from "@/content/hosts";
-import { formatPrice } from "@/lib/money";
 import { SessionsBoundary } from "./sessions-boundary";
 import {
   UpcomingSessions,
@@ -92,68 +90,6 @@ export default function ExperiencesPage() {
           <UpcomingSessions />
         </Suspense>
       </SessionsBoundary>
-      <section
-        aria-labelledby="programme-heading"
-        className="border-primary border-b-2"
-      >
-        <div className="mx-auto flex max-w-7xl flex-col gap-step-xl px-step-md py-step-3xl lg:px-step-xl lg:py-step-4xl">
-          <div>
-            <p className="font-bold font-mono text-label-sm text-on-secondary-container uppercase">
-              The programme
-            </p>
-            <h2
-              id="programme-heading"
-              className="font-display text-display-lg-mobile lg:text-display-lg"
-            >
-              Every{" "}
-              <em className="font-normal text-secondary italic">Experience</em>
-            </h2>
-          </div>
-          <ul className="grid list-[''] gap-step-xl sm:grid-cols-2 lg:grid-cols-3">
-            {experiences.map((experience) => {
-              const hero = experience.images.find(
-                (image) => image.role === "hero",
-              );
-              if (!hero)
-                throw new Error(`Missing hero for "${experience.slug}"`);
-              return (
-                <li
-                  key={experience.id}
-                  className="ink-shadow-primary flex flex-col gap-step-md border-2 border-primary bg-surface-container-low p-step-md"
-                >
-                  <Image
-                    src={hero.path}
-                    alt={hero.alt}
-                    width={800}
-                    height={600}
-                    sizes="(min-width: 1024px) 400px, (min-width: 640px) 45vw, 100vw"
-                    className="aspect-[4/3] w-full border border-primary object-cover"
-                  />
-                  <h3 className="text-balance font-display text-headline-md">
-                    {experience.title}
-                  </h3>
-                  <p className="text-pretty text-body-md text-on-surface-variant">
-                    {experience.summary}
-                  </p>
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-step-md border-primary border-t border-dashed pt-step-sm">
-                    <p className="font-mono text-label-sm">
-                      Host: <strong>{hostById(experience.hostId).name}</strong>{" "}
-                      · <strong>{formatPrice(experience.priceInPaise)}</strong>
-                    </p>
-                    <Link
-                      href={`/experiences/${experience.slug}`}
-                      className="relative font-bold font-mono text-label-md text-on-secondary-container uppercase hover:text-primary after:absolute after:-inset-2"
-                    >
-                      Explore details
-                      <span className="sr-only"> of {experience.title}</span>
-                    </Link>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
     </>
   );
 }

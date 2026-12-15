@@ -5,7 +5,7 @@ import type * as schema from "../db/schema.ts";
 import { experiences, sessions } from "../db/schema.ts";
 import { planSessionStarts, SESSION_DURATION_MS } from "./rotation-slots.ts";
 
-export const UPCOMING_SESSION_COUNT = 6;
+export const UPCOMING_SESSION_COUNT = 5;
 export const SEATS_PER_SESSION = 12;
 const SCHEDULER_LOCK_KEY = 5_000_001;
 

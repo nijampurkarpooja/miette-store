@@ -42,7 +42,7 @@ describe("syncExperiences", () => {
 });
 
 describe("scheduleUpcomingSessions", () => {
-  it("tops up to six Sessions and a second run creates none", async () => {
+  it("tops up to the target number of Sessions and a second run creates none", async () => {
     expect(await scheduleUpcomingSessions(db, NOW, () => 0)).toBe(
       UPCOMING_SESSION_COUNT,
     );
@@ -63,10 +63,10 @@ describe("scheduleUpcomingSessions", () => {
     let clock = NOW;
     for (let run = 0; run < 3; run++) {
       await scheduleUpcomingSessions(db, clock, () => 0);
-      clock = new Date(clock.getTime() + 6 * WEEK_MS);
+      clock = new Date(clock.getTime() + UPCOMING_SESSION_COUNT * WEEK_MS);
     }
     const ids = (await allSessions()).map((session) => session.experienceId);
-    expect(ids).toHaveLength(18);
+    expect(ids).toHaveLength(3 * UPCOMING_SESSION_COUNT);
     ids.forEach((id, index) => {
       expect(id).toBe(byRotation[index % byRotation.length].id);
     });

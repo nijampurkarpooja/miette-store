@@ -57,7 +57,7 @@ describe("GET /api/cron/schedule-sessions", () => {
   it("syncs, schedules and reports the count with the right secret", async () => {
     const response = await GET(request("Bearer test-secret"));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ created: 6 });
+    expect(await response.json()).toEqual({ created: 5 });
     const second = await GET(request("Bearer test-secret"));
     expect(await second.json()).toEqual({ created: 0 });
   });

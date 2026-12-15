@@ -111,62 +111,90 @@ function SessionCard({
   const experience = experienceOf(session);
   const hero = heroOf(experience);
   const summary = toSessionSummary(session);
+  const image = (
+    <Image
+      src={hero.path}
+      alt={hero.alt}
+      width={960}
+      height={540}
+      sizes="(min-width: 1024px) 560px, 100vw"
+      className={`w-full object-cover ${accent ? "aspect-[4/3] border border-primary" : "aspect-[16/9]"}`}
+    />
+  );
   return (
     <article
       className={`ink-shadow-primary flex flex-col gap-step-md border-2 border-primary p-step-lg ${
         accent
-          ? "rotate-1 bg-tertiary-container md:col-span-6 lg:col-span-5"
+          ? "rotate-1 bg-tertiary-container text-primary md:col-span-6 lg:col-span-5"
           : "bg-surface-container-low md:col-span-6 lg:col-span-7"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-step-sm">
-        <p className="flex items-center gap-step-sm">
-          <span className="font-display text-headline-lg leading-none">
-            {String(index).padStart(2, "0")}
-          </span>
-          <time
-            dateTime={summary.startsAt}
-            className={`${label} font-bold ${accent ? "" : "text-on-secondary-container"}`}
-          >
+        {accent ? (
+          <time dateTime={summary.startsAt} className={`${label} font-bold`}>
             {whenOf(summary)}
           </time>
-        </p>
+        ) : (
+          <p className="flex items-center gap-step-sm">
+            <span className="font-display text-headline-lg text-primary leading-none">
+              {String(index).padStart(2, "0")}
+            </span>
+            <time
+              dateTime={summary.startsAt}
+              className={`${label} font-bold text-on-secondary-container`}
+            >
+              {whenOf(summary)}
+            </time>
+          </p>
+        )}
         <span
-          className={`${label} px-3 py-1 ${accent ? "bg-primary text-on-primary" : "border border-primary bg-tertiary-container text-primary"}`}
+          className={`${label} ${
+            accent
+              ? "bg-primary px-2.5 py-0.5 text-on-primary"
+              : "border border-primary bg-tertiary-container px-3 py-1 text-primary"
+          }`}
         >
           {seatsBadge(session.seatsLeft)}
         </span>
       </div>
-      <Image
-        src={hero.path}
-        alt={hero.alt}
-        width={960}
-        height={540}
-        sizes="(min-width: 1024px) 560px, 100vw"
-        className="aspect-[16/9] w-full border-2 border-primary object-cover"
-      />
+      {accent ? (
+        <div className="border-2 border-primary bg-surface-container-lowest p-1.5">
+          {image}
+        </div>
+      ) : (
+        <div className="overflow-hidden border-2 border-primary bg-surface">
+          {image}
+        </div>
+      )}
       <div className="flex flex-col gap-step-xs">
         <h3
-          className={`font-display text-headline-md ${accent ? "italic" : ""}`}
+          className={`font-display text-headline-md text-primary ${accent ? "italic" : ""}`}
         >
           {experience.title}
         </h3>
         <p
-          className={`text-pretty text-body-md ${accent ? "" : "text-on-surface-variant"}`}
+          className={`text-pretty text-body-md ${accent ? "text-primary" : "text-on-surface-variant"}`}
         >
           {experience.summary}
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-step-md border-primary border-t border-dashed pt-step-sm">
-        <p className="font-mono text-label-sm">
-          Host: <strong>{hostById(experience.hostId).name}</strong> ·{" "}
+        <p
+          className={`font-mono text-label-sm ${accent ? "" : "text-primary"}`}
+        >
+          HOST: <strong>{hostById(experience.hostId).name}</strong> ·{" "}
           <strong>{formatPrice(session.priceInPaise)}</strong>
         </p>
         <Link
           href={`/experiences/${experience.slug}`}
-          className="font-bold font-mono text-label-md text-on-secondary-container uppercase hover:text-primary"
+          className={`inline-flex items-center gap-1.5 font-mono uppercase ${
+            accent
+              ? "bg-primary px-step-md py-2 text-label-sm text-on-primary hover:bg-secondary"
+              : "text-label-md text-on-secondary-container hover:text-primary"
+          }`}
         >
-          Explore details<span className="sr-only"> of {experience.title}</span>{" "}
+          Explore details
+          <span className="sr-only"> of {experience.title}</span>
           <span aria-hidden="true">→</span>
         </Link>
       </div>
@@ -174,21 +202,36 @@ function SessionCard({
   );
 }
 
-function SmallCard({ session }: { session: UpcomingSession }) {
+function SmallCard({
+  session,
+  position,
+}: {
+  session: UpcomingSession;
+  position: number;
+}) {
   const experience = experienceOf(session);
   const hero = heroOf(experience);
   const summary = toSessionSummary(session);
+  const first = position === 0;
   return (
-    <article className="flex flex-col justify-between gap-step-md border-2 border-primary bg-surface p-step-md lg:col-span-3">
+    <article
+      className={`flex flex-col justify-between gap-step-md border-2 border-primary p-step-md lg:col-span-4 ${
+        first
+          ? "ink-shadow-primary -rotate-1 bg-surface"
+          : "bg-surface-container"
+      }`}
+    >
       <div className="flex flex-col gap-step-sm">
-        <div className="flex flex-wrap items-center justify-between gap-step-sm">
+        <div className="flex items-center justify-between gap-step-sm">
           <time
             dateTime={summary.startsAt}
-            className={`${label} font-bold text-primary`}
+            className={`${label} ${first ? "font-bold text-primary" : "text-on-surface-variant"}`}
           >
-            {formatSessionDate(summary.startsAt)}
+            {whenOf(summary)}
           </time>
-          <span className={`${label} bg-primary px-2.5 py-0.5 text-on-primary`}>
+          <span
+            className={`${label} px-2.5 py-0.5 ${first ? "bg-secondary text-on-secondary" : "bg-primary text-on-primary"}`}
+          >
             {seatsBadge(session.seatsLeft)}
           </span>
         </div>
@@ -197,21 +240,30 @@ function SmallCard({ session }: { session: UpcomingSession }) {
           alt={hero.alt}
           width={640}
           height={480}
-          sizes="(min-width: 1024px) 300px, 100vw"
+          sizes="(min-width: 1024px) 400px, 100vw"
           className="aspect-[4/3] w-full border border-primary object-cover"
         />
-        <h3 className="font-display text-headline-sm">{experience.title}</h3>
+        <h3 className="font-display text-headline-sm text-primary">
+          {experience.title}
+        </h3>
         <p className="text-pretty text-body-sm text-on-surface-variant">
-          {formatSessionTimes(summary.startsAt, summary.endsAt)}
+          {experience.summary}
         </p>
       </div>
       <div className="flex items-center justify-between gap-step-sm border-primary border-t border-dashed pt-step-sm">
-        <span className="font-mono text-label-sm">
+        <span
+          className={`font-mono text-label-sm ${first ? "text-primary" : "text-on-surface-variant"}`}
+        >
+          {hostById(experience.hostId).name} ·{" "}
           {formatPrice(session.priceInPaise)}
         </span>
         <Link
           href={`/experiences/${experience.slug}`}
-          className="font-mono text-label-sm text-on-secondary-container uppercase underline underline-offset-4 hover:text-primary"
+          className={`font-mono text-label-sm uppercase underline underline-offset-4 ${
+            first
+              ? "text-on-secondary-container hover:text-primary"
+              : "text-primary hover:text-on-secondary-container"
+          }`}
         >
           View details<span className="sr-only"> of {experience.title}</span> →
         </Link>
@@ -221,26 +273,41 @@ function SmallCard({ session }: { session: UpcomingSession }) {
 }
 
 function OpenTableCard() {
+  const image = heroOf(experiences[0] as Experience);
   return (
-    <article className="ink-shadow-secondary flex rotate-1 flex-col justify-between gap-step-md border-2 border-primary bg-tertiary-container p-step-md text-primary lg:col-span-3">
+    <article className="ink-shadow-secondary flex rotate-1 flex-col justify-between gap-step-md border-2 border-primary bg-tertiary-container p-step-md text-primary md:col-span-2 lg:col-span-4">
       <div className="flex flex-col gap-step-sm">
-        <span
-          className={`${label} self-start border border-primary bg-surface px-2.5 py-0.5`}
-        >
-          Free · No booking
-        </span>
-        <h3 className="font-display text-headline-sm italic">Open Table</h3>
-        <p className="text-pretty text-body-sm">
-          Pull up a stool at the long table whenever no workshop is running.
-          Bring a project or borrow something from the shelf.
+        <div className="flex items-center justify-between gap-step-sm">
+          <span className={`${label} font-bold`}>Open all day</span>
+          <span
+            className={`${label} border border-primary bg-surface px-2.5 py-0.5 text-primary`}
+          >
+            Drop-in · Free
+          </span>
+        </div>
+        <Image
+          src={image.path}
+          alt={image.alt}
+          width={640}
+          height={480}
+          sizes="(min-width: 1024px) 400px, 100vw"
+          className="aspect-[4/3] w-full border border-primary object-cover"
+        />
+        <h3 className="font-display text-headline-sm text-primary italic">
+          Open Table
+        </h3>
+        <p className="text-pretty text-body-sm text-primary">
+          Free, unbooked making at Miette&apos;s table, open whenever no
+          workshop is running. Pull up a stool and bring a project.
         </p>
       </div>
-      <div className="border-primary border-t border-dashed pt-step-sm">
+      <div className="flex items-center justify-between gap-step-sm border-primary border-t border-dashed pt-step-sm">
+        <span className="font-mono text-label-sm">The Miette Table · Free</span>
         <Link
           href="/visit-us"
-          className="font-mono text-label-sm uppercase underline underline-offset-4 hover:text-on-secondary-container"
+          className="font-mono text-label-sm text-primary uppercase underline underline-offset-4 hover:text-on-secondary-container"
         >
-          Hours &amp; directions →
+          Visit us →
         </Link>
       </div>
     </article>
@@ -262,7 +329,7 @@ export async function UpcomingSessions() {
     );
   }
   const calendar = rest.slice(0, 2);
-  const more = rest.slice(2);
+  const more = rest.slice(2, 4);
   return (
     <>
       <Spotlight session={featured} />
@@ -319,15 +386,19 @@ export async function UpcomingSessions() {
               id="more-heading"
               className="font-display text-display-lg-mobile text-primary lg:text-display-lg"
             >
-              More dates &amp;{" "}
+              Waitlists, more dates &amp;{" "}
               <em className="font-normal text-on-secondary-container italic">
                 Open Table.
               </em>
             </h2>
           </div>
           <div className="grid grid-cols-1 items-stretch gap-step-xl md:grid-cols-2 lg:grid-cols-12">
-            {more.map((session) => (
-              <SmallCard key={session.id} session={session} />
+            {more.map((session, position) => (
+              <SmallCard
+                key={session.id}
+                session={session}
+                position={position}
+              />
             ))}
             <OpenTableCard />
           </div>
