@@ -17,10 +17,9 @@ const label = "font-mono text-label-sm uppercase";
 
 function experienceOf(session: UpcomingSession): Experience {
   const experience = experiences.find(
-    (candidate) => candidate.slug === session.experienceSlug,
+    (candidate) => candidate.id === session.experienceId,
   );
-  if (!experience)
-    throw new Error(`No content for "${session.experienceSlug}"`);
+  if (!experience) throw new Error(`No content for "${session.experienceId}"`);
   return experience;
 }
 
@@ -280,7 +279,8 @@ function SmallCard({
               : "text-primary hover:text-on-secondary-container"
           }`}
         >
-          View details<span className="sr-only"> of {experience.title}</span> →
+          View details<span className="sr-only"> of {experience.title}</span>{" "}
+          <span aria-hidden="true">→</span>
         </Link>
       </div>
     </article>
@@ -395,7 +395,7 @@ function OpenTableCard() {
           href="/visit-us"
           className="font-mono text-label-sm text-primary uppercase underline underline-offset-4 hover:text-on-secondary-container"
         >
-          Visit us →
+          Visit us <span aria-hidden="true">→</span>
         </Link>
       </div>
     </article>

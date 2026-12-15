@@ -10,10 +10,15 @@ export async function GET(
 ) {
   await connection();
   const { slug } = await params;
-  if (!experiences.some((experience) => experience.slug === slug)) {
+  const experience = experiences.find((candidate) => candidate.slug === slug);
+  if (!experience) {
     return new Response(null, { status: 404 });
   }
-  const upcoming = await listUpcomingSessions(getDb(), new Date(), slug);
+  const upcoming = await listUpcomingSessions(
+    getDb(),
+    new Date(),
+    experience.id,
+  );
   return Response.json(
     { sessions: upcoming.map(toSessionSummary) },
     {

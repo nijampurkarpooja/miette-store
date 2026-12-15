@@ -8,7 +8,7 @@ import { experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
 import { formatPrice } from "@/lib/money";
 import { store } from "@/lib/site";
-import { listScheduledExperienceSlugs } from "@/server/booking/upcoming-sessions";
+import { listScheduledExperienceIds } from "@/server/booking/upcoming-sessions";
 import { getDb } from "@/server/db";
 
 export const instant = false;
@@ -43,11 +43,8 @@ const experienceFor = cache(async (slug: string) => {
   await connection();
   const experience = experiences.find((candidate) => candidate.slug === slug);
   if (!experience) notFound();
-  const { inRotation } = await listScheduledExperienceSlugs(
-    getDb(),
-    new Date(),
-  );
-  if (!inRotation.includes(slug)) notFound();
+  const { inRotation } = await listScheduledExperienceIds(getDb(), new Date());
+  if (!inRotation.includes(experience.id)) notFound();
   return experience;
 });
 

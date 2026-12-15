@@ -20,7 +20,12 @@ export function CraftFilter({ children }: { children: ReactNode }) {
   const [choice, setChoice] = useState<Choice>("all");
   return (
     <CraftContext value={{ choice, setChoice }}>
-      <div data-craft={choice}>{children}</div>
+      <div data-craft={choice}>
+        <p role="status" className="sr-only">
+          {`Showing ${choices.find(({ id }) => id === choice)?.label}`}
+        </p>
+        {children}
+      </div>
     </CraftContext>
   );
 }

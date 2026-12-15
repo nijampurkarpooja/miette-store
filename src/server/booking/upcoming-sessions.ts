@@ -8,8 +8,7 @@ const MAX_UPCOMING_SESSIONS = 24;
 
 export type UpcomingSession = {
   id: string;
-  experienceSlug: string;
-  experienceTitle: string;
+  experienceId: string;
   startsAt: Date;
   endsAt: Date;
   priceInPaise: number;
@@ -19,13 +18,12 @@ export type UpcomingSession = {
 export async function listUpcomingSessions(
   db: NodePgDatabase<typeof schema>,
   now: Date,
-  experienceSlug?: string,
+  experienceId?: string,
 ): Promise<UpcomingSession[]> {
   const rows = await db
     .select({
       id: sessions.id,
-      experienceSlug: experiences.slug,
-      experienceTitle: experiences.title,
+      experienceId: sessions.experienceId,
       startsAt: sessions.startsAt,
       endsAt: sessions.endsAt,
       priceInPaise: sessions.priceInPaise,
@@ -36,7 +34,7 @@ export async function listUpcomingSessions(
     .where(
       and(
         gt(sessions.startsAt, now),
-        experienceSlug ? eq(experiences.slug, experienceSlug) : undefined,
+        experienceId ? eq(sessions.experienceId, experienceId) : undefined,
       ),
     )
     .orderBy(asc(sessions.startsAt))
@@ -47,20 +45,19 @@ export async function listUpcomingSessions(
   }));
 }
 
-export async function listScheduledExperienceSlugs(
+export async function listScheduledExperienceIds(
   db: NodePgDatabase<typeof schema>,
   now: Date,
 ): Promise<{ inRotation: string[]; everScheduled: string[] }> {
   const rows = await db
     .select({
-      slug: experiences.slug,
+      id: sessions.experienceId,
       upcoming: sql<boolean>`bool_or(${sessions.startsAt} > ${now})`,
     })
     .from(sessions)
-    .innerJoin(experiences, eq(sessions.experienceId, experiences.id))
-    .groupBy(experiences.slug);
+    .groupBy(sessions.experienceId);
   return {
-    inRotation: rows.filter((row) => row.upcoming).map((row) => row.slug),
-    everScheduled: rows.map((row) => row.slug),
+    inRotation: rows.filter((row) => row.upcoming).map((row) => row.id),
+    everScheduled: rows.map((row) => row.id),
   };
 }

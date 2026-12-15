@@ -1,12 +1,12 @@
 import { connection } from "next/server";
 import { experiences } from "@/content/experiences";
-import { listScheduledExperienceSlugs } from "@/server/booking/upcoming-sessions";
+import { listScheduledExperienceIds } from "@/server/booking/upcoming-sessions";
 import { getDb } from "@/server/db";
 import { CraftPills } from "./craft-filter";
 
 export async function AvailableCraftPills() {
   await connection();
-  const { everScheduled } = await listScheduledExperienceSlugs(
+  const { everScheduled } = await listScheduledExperienceIds(
     getDb(),
     new Date(),
   ).catch((error: unknown) => {
@@ -14,7 +14,7 @@ export async function AvailableCraftPills() {
     return { everScheduled: [] as string[] };
   });
   const available = experiences
-    .filter((experience) => everScheduled.includes(experience.slug))
+    .filter((experience) => everScheduled.includes(experience.id))
     .map((experience) => experience.craft);
   return <CraftPills available={available} />;
 }

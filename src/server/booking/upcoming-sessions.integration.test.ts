@@ -5,7 +5,7 @@ import * as schema from "../db/schema.ts";
 import { experiences as experiencesTable, sessions } from "../db/schema.ts";
 import { syncExperiences } from "./schedule-sessions.ts";
 import {
-  listScheduledExperienceSlugs,
+  listScheduledExperienceIds,
   listUpcomingSessions,
 } from "./upcoming-sessions.ts";
 
@@ -55,8 +55,7 @@ describe("listUpcomingSessions", () => {
       at(3),
     ]);
     expect(result[0]).toMatchObject({
-      experienceSlug: "pocket-zine-afternoon",
-      experienceTitle: "Pocket Zine Afternoon",
+      experienceId: "exp_pocket_zine",
       endsAt: new Date(at(1).getTime() + 2 * HOUR),
       priceInPaise: 120000,
       seatsLeft: 8,
@@ -75,31 +74,31 @@ describe("listUpcomingSessions", () => {
     ]);
   });
 
-  it("filters by Experience slug", async () => {
+  it("filters by Experience", async () => {
     await insertSession("exp_riso_poster", at(1));
     await insertSession("exp_pocket_zine", at(2));
 
-    const result = await listUpcomingSessions(db, NOW, "riso-poster-night");
+    const result = await listUpcomingSessions(db, NOW, "exp_riso_poster");
 
-    expect(result.map((session) => session.experienceSlug)).toEqual([
-      "riso-poster-night",
+    expect(result.map((session) => session.experienceId)).toEqual([
+      "exp_riso_poster",
     ]);
-    expect(await listUpcomingSessions(db, NOW, "no-such")).toEqual([]);
+    expect(await listUpcomingSessions(db, NOW, "exp_none")).toEqual([]);
   });
 });
 
-describe("listScheduledExperienceSlugs", () => {
+describe("listScheduledExperienceIds", () => {
   it("separates Experiences in the Rotation from ones only ever scheduled", async () => {
     const rows = await db.select().from(experiencesTable);
     const [first, second, third] = rows;
     await insertSession(first.id, at(-7));
     await insertSession(second.id, at(-7));
     await insertSession(second.id, at(7));
-    const result = await listScheduledExperienceSlugs(db, NOW);
-    expect(result.inRotation).toEqual([second.slug]);
+    const result = await listScheduledExperienceIds(db, NOW);
+    expect(result.inRotation).toEqual([second.id]);
     expect([...result.everScheduled].sort()).toEqual(
-      [first.slug, second.slug].sort(),
+      [first.id, second.id].sort(),
     );
-    expect(result.everScheduled).not.toContain(third.slug);
+    expect(result.everScheduled).not.toContain(third.id);
   });
 });
