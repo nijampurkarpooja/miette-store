@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { cache } from "react";
+import { ExperienceSessions } from "@/components/experience-sessions";
 import { experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
 import { formatPrice } from "@/lib/money";
 import { store } from "@/lib/site";
+import { listScheduledExperienceIds } from "@/server/booking/upcoming-sessions";
+import { getDb } from "@/server/db";
 
-export const ensureStatic = "navigation";
 export const instant = false;
 
 const LOCATION = `Miette, ${store.locality}`;
@@ -35,21 +39,20 @@ function accented(heading: string, accent: string, colour: string) {
   );
 }
 
-function experienceFor(slug: string) {
+const experienceFor = cache(async (slug: string) => {
+  await connection();
   const experience = experiences.find((candidate) => candidate.slug === slug);
   if (!experience) notFound();
+  const { inRotation } = await listScheduledExperienceIds(getDb(), new Date());
+  if (!inRotation.includes(experience.id)) notFound();
   return experience;
-}
-
-export function generateStaticParams() {
-  return experiences.map(({ slug }) => ({ slug }));
-}
+});
 
 export async function generateMetadata({
   params,
 }: PageProps<"/experiences/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const { title, summary } = experienceFor(slug);
+  const { title, summary } = await experienceFor(slug);
   return { title: `${title} · Miette`, description: summary };
 }
 
@@ -57,7 +60,7 @@ export default async function ExperiencePage({
   params,
 }: PageProps<"/experiences/[slug]">) {
   const { slug } = await params;
-  const experience = experienceFor(slug);
+  const experience = await experienceFor(slug);
   const hero = experience.images.find((image) => image.role === "hero");
   const print = experience.images.find((image) => image.role === "print");
   const storyImages = experience.images.filter(
@@ -255,6 +258,35 @@ export default async function ExperiencePage({
                 its price are made up.
               </p>
             </aside>
+          </div>
+        </div>
+      </section>
+      <section
+        id="sessions"
+        aria-labelledby="sessions-heading"
+        className="riso-poster-dots ground-cobalt"
+      >
+        <div className="mx-auto grid max-w-7xl items-start gap-step-xl px-step-md py-step-3xl md:grid-cols-12 lg:px-step-xl lg:py-step-4xl">
+          <div className="flex flex-col gap-step-md md:col-span-5">
+            <p className="font-mono text-inverse-primary text-label-md uppercase">
+              Join the table
+            </p>
+            <h2
+              id="sessions-heading"
+              className="text-balance font-display text-display-lg-mobile text-on-primary lg:text-display-lg"
+            >
+              Upcoming{" "}
+              <em className="font-normal text-inverse-primary italic">
+                Sessions
+              </em>
+            </h2>
+            <p className="text-pretty text-body-md text-on-primary/90">
+              Each Session is one dated run of {experience.title}. Seats are
+              counted when you open this page.
+            </p>
+          </div>
+          <div className="md:col-span-7">
+            <ExperienceSessions slug={slug} />
           </div>
         </div>
       </section>

@@ -33,6 +33,7 @@ const records = [
   {
     id: "exp_riso_poster",
     slug: "riso-poster-night",
+    craft: "printmaking",
     title: "Riso Poster Night",
     titleAccent: "Poster",
     hostId: "host_ira_vaidya",
@@ -87,6 +88,7 @@ const records = [
   {
     id: "exp_pocket_zine",
     slug: "pocket-zine-afternoon",
+    craft: "paper",
     title: "Pocket Zine Afternoon",
     titleAccent: "Zine",
     hostId: "host_tara_menon",
@@ -141,6 +143,7 @@ const records = [
   {
     id: "exp_carve_stamp",
     slug: "carve-a-stamp-table",
+    craft: "printmaking",
     title: "Carve-a-Stamp Table",
     titleAccent: "Stamp",
     hostId: "host_devika_rao",
@@ -195,6 +198,7 @@ const records = [
   {
     id: "exp_marbling",
     slug: "paper-marbling-morning",
+    craft: "paper",
     title: "Paper Marbling Morning",
     titleAccent: "Marbling",
     hostId: "host_nikhil_sane",
@@ -250,6 +254,7 @@ const records = [
   {
     id: "exp_pinch_pot",
     slug: "pinch-pot-evening",
+    craft: "clay",
     title: "Pinch Pot Evening",
     titleAccent: "Pinch Pot",
     hostId: "host_farah_shaikh",
@@ -304,6 +309,7 @@ const records = [
   {
     id: "exp_paint_mug",
     slug: "paint-a-mug-sunday",
+    craft: "clay",
     title: "Paint-a-Mug Sunday",
     titleAccent: "Mug",
     hostId: "host_farah_shaikh",
@@ -358,6 +364,7 @@ const records = [
   {
     id: "exp_notebooks",
     slug: "stitch-bound-notebooks",
+    craft: "paper",
     title: "Stitch-Bound Notebooks",
     titleAccent: "Stitch-Bound",
     hostId: "host_tara_menon",
@@ -412,6 +419,7 @@ const records = [
   {
     id: "exp_collage_chai",
     slug: "collage-and-chai",
+    craft: "paper",
     title: "Collage and Chai",
     titleAccent: "Chai",
     hostId: "host_devika_rao",
@@ -466,6 +474,7 @@ const records = [
   {
     id: "exp_mending",
     slug: "visible-mending-circle",
+    craft: "textiles",
     title: "Visible Mending Circle",
     titleAccent: "Mending",
     hostId: "host_nikhil_sane",
@@ -515,6 +524,7 @@ const records = [
   {
     id: "exp_crochet",
     slug: "crochet-little-flowers",
+    craft: "textiles",
     title: "Crochet Little Flowers",
     titleAccent: "Little",
     hostId: "host_farah_shaikh",
@@ -564,6 +574,7 @@ const records = [
   {
     id: "exp_block_print",
     slug: "block-print-a-tote",
+    craft: "printmaking",
     title: "Block-Print a Tote",
     titleAccent: "Tote",
     hostId: "host_ira_vaidya",
@@ -618,6 +629,7 @@ const records = [
   {
     id: "exp_gouache",
     slug: "gouache-postcards",
+    craft: "painting",
     title: "Gouache Postcards",
     titleAccent: "Gouache",
     hostId: "host_tara_menon",
