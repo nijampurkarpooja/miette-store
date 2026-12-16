@@ -1,5 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { type APIRequestContext, expect, test } from "@playwright/test";
+import { Pool } from "pg";
+import { testDatabaseUrl } from "../scripts/test-database";
 import { experiences } from "../src/content/experiences";
 import { formatPrice } from "../src/lib/money";
 import type { SessionSummary } from "../src/lib/session-schema";
@@ -26,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("a Guest holds 2 Seats on a phone using only the keyboard", async ({
+test("a Guest books 2 Seats on a phone using only the keyboard", async ({
   page,
   request,
 }) => {
@@ -71,8 +73,88 @@ test("a Guest holds 2 Seats on a phone using only the keyboard", async ({
     /noindex/,
   );
 
+  const holdUrl = page.url();
+  const pay = page.getByRole("button", { name: `Pay ${total}` });
+  await page.getByRole("link", { name: "Back to Experience" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(pay).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "You're at the table",
+  );
+  const booking = page.getByRole("main");
+  await expect(booking).toContainText(/MIE-[2-9A-Z]{5}/);
+  await expect(booking).toContainText("2 Seats");
+  await expect(booking).toContainText(total);
+  await expect(booking).not.toContainText("Asha");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+
+  const bookingUrl = page.url();
+  await page.goto(holdUrl);
+  await expect(page).toHaveURL(bookingUrl);
+});
+
+test("a Guest can try again when a payment doesn't go through", async ({
+  page,
+  request,
+}) => {
+  const { slug } = await findBookable(request);
+  await page.goto(`/experiences/${slug}`);
+  await page.getByLabel("Your name").fill("Asha");
+  await page.getByLabel("Email").fill(`${randomUUID()}@example.com`);
+  await page.getByRole("button", { name: /^Hold 1 Seat/ }).click();
+  await expect(page).toHaveURL(/\/hold\//);
+
+  await page.route("**/hold/*", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.fallback(),
+  );
+  const pay = page.getByRole("button", { name: /^Pay/ });
+  await pay.click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "We couldn't confirm your payment" }),
+  ).toBeVisible();
+  await expect(pay).toHaveAttribute("aria-disabled", "false");
+
   await page.getByRole("link", { name: "Change Seats or Session" }).click();
-  await expect(submit).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Hold/ })).toBeVisible();
+});
+
+test("a Guest who pays after the Hold has ended sees that it ended", async ({
+  page,
+  request,
+}) => {
+  const { slug } = await findBookable(request);
+  await page.goto(`/experiences/${slug}`);
+  await page.getByLabel("Your name").fill("Asha");
+  await page.getByLabel("Email").fill(`${randomUUID()}@example.com`);
+  await page.getByRole("button", { name: /^Hold 1 Seat/ }).click();
+  await expect(page).toHaveURL(/\/hold\//);
+  const pay = page.getByRole("button", { name: /^Pay/ });
+  await expect(pay).toBeVisible();
+
+  const pool = new Pool({ connectionString: testDatabaseUrl("miette_e2e") });
+  try {
+    const { rowCount } = await pool.query(
+      "update holds set expires_at = now() - interval '1 minute' where id = $1",
+      [new URL(page.url()).pathname.split("/").at(-1)],
+    );
+    expect(rowCount).toBe(1);
+  } finally {
+    await pool.end();
+  }
+
+  await pay.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Your Hold has ended",
+  );
+  await expect(pay).toHaveCount(0);
 });
 
 test("the booking form links to the privacy page", async ({

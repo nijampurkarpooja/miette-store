@@ -79,6 +79,7 @@ describe("HoldPage", () => {
     expect(html).toContain("holding 2 Seats for you");
     expect(html).toContain("left to pay");
     expect(html).toContain("₹2,400");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Pay ₹2,400");
     expect(html).not.toContain("Try again");
     expect(html).not.toMatch(/meera|kulkarni/i);
   });
@@ -91,5 +92,6 @@ describe("HoldPage", () => {
       /href="\/experiences\/riso-poster-night#sessions"[^>]*>Try again/,
     );
     expect(html).not.toContain("left to pay");
+    expect(html.replace(/<[^>]+>/g, "")).not.toContain("Pay ₹");
   });
 });

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { z } from "zod";
 import { HoldTimer } from "@/components/hold-timer";
 import { ArrowIcon, NoticeIcon } from "@/components/icons";
+import { PayButton } from "@/components/pay-button";
 import { QuietShell } from "@/components/quiet-shell";
 import { formatPrice } from "@/lib/money";
 import {
@@ -32,10 +33,12 @@ export default async function HoldPage({ params }: PageProps<"/hold/[id]">) {
   if (!z.uuid().safeParse(id).success) notFound();
   const hold = await findHold(getDb(), id);
   if (!hold) notFound();
+  if (hold.bookingId) redirect(`/booking/${hold.bookingId}`);
 
   const remainingMs = hold.expiresAt.getTime() - Date.now();
   const isActive = remainingMs > 0;
   const seats = hold.seats === 1 ? "1 Seat" : `${hold.seats} Seats`;
+  const total = formatPrice(hold.seats * hold.priceInPaise);
   const startsAt = hold.startsAt.toISOString();
   const experienceHref = `/experiences/${hold.experienceSlug}`;
   const bookingHref = `${experienceHref}#sessions`;
@@ -118,12 +121,11 @@ export default async function HoldPage({ params }: PageProps<"/hold/[id]">) {
               </div>
               <div className="flex items-center justify-between gap-step-md border-primary/20 border-t pt-step-xs font-bold">
                 <dt>Total including taxes</dt>
-                <dd className="font-display text-headline-sm">
-                  {formatPrice(hold.seats * hold.priceInPaise)}
-                </dd>
+                <dd className="font-display text-headline-sm">{total}</dd>
               </div>
             </dl>
           </div>
+          {isActive && <PayButton holdId={id} total={total} />}
           <div className="flex flex-col justify-between gap-x-step-sm text-body-sm text-on-surface-variant sm:flex-row sm:items-center">
             <Link href="/refunds" className={quietLink}>
               Free to cancel up to 48 hours before
