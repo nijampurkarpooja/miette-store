@@ -35,6 +35,11 @@ const retention: [string, string, string][] = [
     "Until the waitlist closes",
     "Deleted when that Session's waitlist closes.",
   ],
+  [
+    "Form limits",
+    "About a day",
+    "We count tries per hour using hashed copies of your IP address and email. They are deleted in the next daily clean-up after that hour ends.",
+  ],
   ["Postcards", "90 days", "The stored copy is deleted after 90 days."],
   [
     "Zine Dispatch subscribers",

@@ -4,6 +4,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -70,4 +71,14 @@ export const holds = pgTable(
     index("holds_session_id_idx").on(table.sessionId),
     check("holds_seats_between_1_and_4", sql`${table.seats} between 1 and 4`),
   ],
+);
+
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    windowStart: timestamp({ withTimezone: true }).notNull(),
+    key: text().notNull(),
+    attempts: integer().notNull().default(1),
+  },
+  (table) => [primaryKey({ columns: [table.windowStart, table.key] })],
 );

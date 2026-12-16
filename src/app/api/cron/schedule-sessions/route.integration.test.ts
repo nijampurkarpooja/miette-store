@@ -10,7 +10,7 @@ import {
   vi,
 } from "vitest";
 import * as schema from "../../../../server/db/schema.ts";
-import { holds, sessions } from "../../../../server/db/schema.ts";
+import { holds, rateLimits, sessions } from "../../../../server/db/schema.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool, { schema, casing: "snake_case" });
@@ -28,6 +28,7 @@ function request(authorization?: string) {
 beforeEach(async () => {
   await db.delete(holds);
   await db.delete(sessions);
+  await db.delete(rateLimits);
   vi.stubEnv("CRON_SECRET", "test-secret");
 });
 
@@ -66,6 +67,15 @@ describe("GET /api/cron/schedule-sessions", () => {
     expect(rows.some((row) => row.offlineSeats === row.seats)).toBe(true);
     const second = await GET(request("Bearer test-secret"));
     expect(await second.json()).toEqual({ created: 0 });
+  });
+
+  it("deletes rate limits from past hours", async () => {
+    await db.insert(rateLimits).values({
+      key: "past",
+      windowStart: new Date(Date.now() - 2 * 60 * 60 * 1000),
+    });
+    await GET(request("Bearer test-secret"));
+    expect(await db.$count(rateLimits)).toBe(0);
   });
 
   it("deletes Holds 2 days after they expire and keeps newer ones", async () => {
