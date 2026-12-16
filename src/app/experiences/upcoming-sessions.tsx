@@ -1,12 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
-import { SeatsBadge } from "@/components/seats-badge";
 import { crafts } from "@/content/crafts";
 import { type Experience, experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
 import { formatPrice } from "@/lib/money";
-import { type SessionSummary, toSessionSummary } from "@/lib/session-schema";
+import {
+  type SessionSummary,
+  seatsLabel,
+  toSessionSummary,
+} from "@/lib/session-schema";
 import { formatSessionDate, formatSessionTimes } from "@/lib/session-time";
 import {
   listUpcomingSessions,
@@ -63,7 +66,11 @@ function Spotlight({
         </div>
         <div className="flex flex-col gap-step-md md:col-span-6 lg:col-span-5">
           <div className="flex flex-wrap items-center justify-between gap-step-sm">
-            <SeatsBadge session={session} />
+            <span
+              className={`${label} border border-on-primary bg-tertiary-container px-3 py-1 font-bold text-primary`}
+            >
+              {seatsLabel(session)}
+            </span>
             <span className={`${label} text-inverse-primary`}>
               {forCraft
                 ? `Next in ${crafts.find((craft) => craft.id === experience.craft)?.label}`
@@ -152,7 +159,15 @@ function SessionCard({
             </time>
           </p>
         )}
-        <SeatsBadge session={session} />
+        <span
+          className={`${label} ${
+            accent
+              ? "bg-primary px-2.5 py-0.5 text-on-primary"
+              : "border border-primary bg-tertiary-container px-3 py-1 text-primary"
+          }`}
+        >
+          {seatsLabel(session)}
+        </span>
       </div>
       {accent ? (
         <div className="border-2 border-primary bg-surface-container-lowest p-1.5">
@@ -227,7 +242,11 @@ function SmallCard({
           >
             {whenOf(summary)}
           </time>
-          <SeatsBadge session={session} />
+          <span
+            className={`${label} px-2.5 py-0.5 ${first ? "bg-secondary text-on-secondary" : "bg-primary text-on-primary"}`}
+          >
+            {seatsLabel(session)}
+          </span>
         </div>
         <Image
           src={hero.path}

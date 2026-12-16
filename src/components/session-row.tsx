@@ -1,6 +1,5 @@
-import { SeatsBadge } from "@/components/seats-badge";
 import { formatPrice } from "@/lib/money";
-import type { SessionSummary } from "@/lib/session-schema";
+import { type SessionSummary, seatsLabel } from "@/lib/session-schema";
 import { formatSessionDate, formatSessionTimes } from "@/lib/session-time";
 
 export function SessionRow({ session }: { session: SessionSummary }) {
@@ -16,11 +15,11 @@ export function SessionRow({ session }: { session: SessionSummary }) {
           {formatSessionTimes(session.startsAt, session.endsAt)}
         </p>
       </div>
-      <p className="flex flex-col gap-step-xs font-mono text-label-sm max-sm:items-start sm:items-end">
+      <p className="flex flex-col font-mono text-label-sm sm:items-end">
         <span className="font-bold">
           {formatPrice(session.priceInPaise)} per Seat
         </span>
-        <SeatsBadge session={session} />
+        <span className="text-on-surface-variant">{seatsLabel(session)}</span>
       </p>
     </li>
   );
