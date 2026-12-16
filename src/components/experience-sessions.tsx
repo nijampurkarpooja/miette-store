@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BookingForm } from "@/components/booking-form";
 import { SessionRow } from "@/components/session-row";
 import {
   type SessionSummary,
@@ -10,11 +11,17 @@ import {
 type State =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; sessions: SessionSummary[] };
+  | { status: "ready"; sessions: SessionSummary[]; isBookable: boolean };
 
 const message = "font-mono text-label-md text-on-primary";
 
-export function ExperienceSessions({ slug }: { slug: string }) {
+export function ExperienceSessions({
+  slug,
+  title,
+}: {
+  slug: string;
+  title: string;
+}) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -30,15 +37,38 @@ export function ExperienceSessions({ slug }: { slug: string }) {
       })
       .then((body) => {
         const { sessions } = sessionsResponseSchema.parse(body);
-        setState({ status: "ready", sessions });
+        setState({
+          status: "ready",
+          sessions,
+          isBookable: sessions.some(({ status }) => status === "available"),
+        });
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
         console.error(error);
-        setState({ status: "error" });
+        setState((current) =>
+          current.status === "ready" ? current : { status: "error" },
+        );
       });
     return () => controller.abort();
   }, [slug, attempt]);
+
+  function updateSeatsLeft(sessionId: string, seatsLeft: number) {
+    setState((current) => {
+      if (current.status !== "ready") return current;
+      const sessions = current.sessions.map((session) =>
+        session.id === sessionId
+          ? {
+              ...session,
+              seatsLeft,
+              status:
+                seatsLeft > 0 ? ("available" as const) : ("full" as const),
+            }
+          : session,
+      );
+      return { ...current, sessions };
+    });
+  }
 
   if (state.status === "loading") {
     return (
@@ -72,6 +102,15 @@ export function ExperienceSessions({ slug }: { slug: string }) {
         Nothing on the calendar for this one just now. The table fills up again
         soon, so check back shortly.
       </p>
+    );
+  }
+  if (state.isBookable) {
+    return (
+      <BookingForm
+        title={title}
+        sessions={state.sessions}
+        onSeatsLeft={updateSeatsLeft}
+      />
     );
   }
   return (

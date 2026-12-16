@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { MAX_SEATS_PER_HOLD } from "../../lib/booking-form.ts";
 import type * as schema from "../db/schema.ts";
 import { holds, sessions } from "../db/schema.ts";
 import { seatsLeft } from "./availability.ts";
 
 export const HOLD_DURATION_MS = 10 * 60 * 1000;
-export const MAX_SEATS_PER_HOLD = 4;
 
 export type PlaceHoldInput = {
   sessionId: string;

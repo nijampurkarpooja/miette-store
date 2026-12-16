@@ -286,7 +286,7 @@ export default async function ExperiencePage({
             </p>
           </div>
           <div className="md:col-span-7">
-            <ExperienceSessions slug={slug} />
+            <ExperienceSessions slug={slug} title={experience.title} />
           </div>
         </div>
       </section>

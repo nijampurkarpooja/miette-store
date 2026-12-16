@@ -1,6 +1,12 @@
 import Link from "next/link";
 
-export function Wordmark({ onClick }: { onClick?: () => void }) {
+export function Wordmark({
+  onClick,
+  labelStyle = "lg:sr-only",
+}: {
+  onClick?: () => void;
+  labelStyle?: string;
+}) {
   return (
     <Link
       href="/"
@@ -38,7 +44,7 @@ export function Wordmark({ onClick }: { onClick?: () => void }) {
           />
         </svg>
       </span>
-      <span className="font-display text-headline-sm italic lg:sr-only">
+      <span className={`font-display text-headline-sm italic ${labelStyle}`}>
         miette.
       </span>
       <span className="sr-only">home</span>
