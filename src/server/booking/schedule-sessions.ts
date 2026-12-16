@@ -8,7 +8,7 @@ import { planSessionStarts, SESSION_DURATION_MS } from "./rotation-slots.ts";
 export const UPCOMING_SESSION_COUNT = 5;
 export const SEATS_PER_SESSION = 12;
 const PARKED_POSITION_OFFSET = 1_000_000;
-const SCHEDULER_LOCK_KEY = 5_000_001;
+export const SCHEDULER_LOCK_KEY = 5_000_001;
 
 export async function syncExperiences(
   db: NodePgDatabase<typeof schema>,

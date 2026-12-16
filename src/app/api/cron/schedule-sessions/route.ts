@@ -1,3 +1,4 @@
+import { adjustOfflineSeats } from "../../../../server/booking/offline-seats.ts";
 import {
   scheduleUpcomingSessions,
   syncExperiences,
@@ -19,6 +20,7 @@ export async function GET(request: Request) {
     const db = getDb();
     await syncExperiences(db);
     const created = await scheduleUpcomingSessions(db, new Date(), Math.random);
+    await adjustOfflineSeats(db, new Date(), Math.random);
     return Response.json({ created });
   } catch (error) {
     console.error(

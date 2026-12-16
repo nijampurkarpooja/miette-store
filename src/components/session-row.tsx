@@ -1,10 +1,8 @@
 import { formatPrice } from "@/lib/money";
-import type { SessionSummary } from "@/lib/session-schema";
+import { type SessionSummary, seatsLabel } from "@/lib/session-schema";
 import { formatSessionDate, formatSessionTimes } from "@/lib/session-time";
 
 export function SessionRow({ session }: { session: SessionSummary }) {
-  const seats =
-    session.seatsLeft === 1 ? "1 Seat left" : `${session.seatsLeft} Seats left`;
   return (
     <li className="flex flex-col gap-step-sm border-2 border-primary bg-surface p-step-lg text-primary sm:flex-row sm:items-baseline sm:justify-between sm:gap-step-lg">
       <div className="flex flex-col gap-step-xs">
@@ -21,7 +19,7 @@ export function SessionRow({ session }: { session: SessionSummary }) {
         <span className="font-bold">
           {formatPrice(session.priceInPaise)} per Seat
         </span>
-        <span className="text-on-surface-variant">{seats}</span>
+        <span className="text-on-surface-variant">{seatsLabel(session)}</span>
       </p>
     </li>
   );

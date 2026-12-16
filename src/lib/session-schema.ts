@@ -1,5 +1,21 @@
 import { z } from "zod";
 
+const sessionStatusSchema = z.enum(["available", "waitlist", "full"]);
+
+export type SessionStatus = z.infer<typeof sessionStatusSchema>;
+
+export function seatsLabel({
+  seatsLeft,
+  status,
+}: {
+  seatsLeft: number;
+  status: SessionStatus;
+}): string {
+  if (status === "waitlist") return "Waitlist open";
+  if (status === "full") return "Fully booked";
+  return seatsLeft === 1 ? "1 Seat left" : `${seatsLeft} Seats left`;
+}
+
 export const sessionsResponseSchema = z.object({
   sessions: z.array(
     z.object({
@@ -8,6 +24,7 @@ export const sessionsResponseSchema = z.object({
       endsAt: z.iso.datetime(),
       priceInPaise: z.number().int(),
       seatsLeft: z.number().int(),
+      status: sessionStatusSchema,
     }),
   ),
 });
@@ -22,6 +39,7 @@ export function toSessionSummary(session: {
   endsAt: Date;
   priceInPaise: number;
   seatsLeft: number;
+  status: SessionStatus;
 }): SessionSummary {
   return {
     id: session.id,
@@ -29,5 +47,6 @@ export function toSessionSummary(session: {
     endsAt: session.endsAt.toISOString(),
     priceInPaise: session.priceInPaise,
     seatsLeft: session.seatsLeft,
+    status: session.status,
   };
 }

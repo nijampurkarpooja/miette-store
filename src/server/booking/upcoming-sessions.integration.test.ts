@@ -59,6 +59,7 @@ describe("listUpcomingSessions", () => {
       endsAt: new Date(at(1).getTime() + 2 * HOUR),
       priceInPaise: 120000,
       seatsLeft: 8,
+      status: "available",
     });
   });
 

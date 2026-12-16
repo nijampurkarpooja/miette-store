@@ -58,6 +58,8 @@ describe("GET /api/cron/schedule-sessions", () => {
     const response = await GET(request("Bearer test-secret"));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ created: 5 });
+    const rows = await db.select().from(sessions);
+    expect(rows.some((row) => row.offlineSeats === row.seats)).toBe(true);
     const second = await GET(request("Bearer test-secret"));
     expect(await second.json()).toEqual({ created: 0 });
   });

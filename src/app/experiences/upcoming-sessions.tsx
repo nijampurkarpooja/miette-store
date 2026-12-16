@@ -5,7 +5,11 @@ import { crafts } from "@/content/crafts";
 import { type Experience, experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
 import { formatPrice } from "@/lib/money";
-import { type SessionSummary, toSessionSummary } from "@/lib/session-schema";
+import {
+  type SessionSummary,
+  seatsLabel,
+  toSessionSummary,
+} from "@/lib/session-schema";
 import { formatSessionDate, formatSessionTimes } from "@/lib/session-time";
 import {
   listUpcomingSessions,
@@ -27,11 +31,6 @@ function heroOf(experience: Experience) {
   const hero = experience.images.find((image) => image.role === "hero");
   if (!hero) throw new Error(`Missing hero for "${experience.slug}"`);
   return hero;
-}
-
-function seatsBadge(seatsLeft: number): string {
-  if (seatsLeft === 0) return "Fully booked";
-  return seatsLeft === 1 ? "1 Seat left" : `${seatsLeft} Seats left`;
 }
 
 function whenOf(summary: SessionSummary): string {
@@ -70,7 +69,7 @@ function Spotlight({
             <span
               className={`${label} border border-on-primary bg-tertiary-container px-3 py-1 font-bold text-primary`}
             >
-              {seatsBadge(session.seatsLeft)}
+              {seatsLabel(session)}
             </span>
             <span className={`${label} text-inverse-primary`}>
               {forCraft
@@ -167,7 +166,7 @@ function SessionCard({
               : "border border-primary bg-tertiary-container px-3 py-1 text-primary"
           }`}
         >
-          {seatsBadge(session.seatsLeft)}
+          {seatsLabel(session)}
         </span>
       </div>
       {accent ? (
@@ -246,7 +245,7 @@ function SmallCard({
           <span
             className={`${label} px-2.5 py-0.5 ${first ? "bg-secondary text-on-secondary" : "bg-primary text-on-primary"}`}
           >
-            {seatsBadge(session.seatsLeft)}
+            {seatsLabel(session)}
           </span>
         </div>
         <Image
