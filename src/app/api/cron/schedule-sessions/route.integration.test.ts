@@ -10,7 +10,7 @@ import {
   vi,
 } from "vitest";
 import * as schema from "../../../../server/db/schema.ts";
-import { sessions } from "../../../../server/db/schema.ts";
+import { holds, sessions } from "../../../../server/db/schema.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool, { schema, casing: "snake_case" });
@@ -26,11 +26,15 @@ function request(authorization?: string) {
 }
 
 beforeEach(async () => {
+  await db.delete(holds);
   await db.delete(sessions);
   vi.stubEnv("CRON_SECRET", "test-secret");
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await db.delete(holds);
+});
 
 afterAll(() => pool.end());
 
@@ -62,5 +66,32 @@ describe("GET /api/cron/schedule-sessions", () => {
     expect(rows.some((row) => row.offlineSeats === row.seats)).toBe(true);
     const second = await GET(request("Bearer test-secret"));
     expect(await second.json()).toEqual({ created: 0 });
+  });
+
+  it("deletes Holds 2 days after they expire and keeps newer ones", async () => {
+    const now = new Date("2026-06-03T10:00:00.000Z");
+    vi.useFakeTimers({ now, toFake: ["Date"] });
+    try {
+      await GET(request("Bearer test-secret"));
+      const [session] = await db.select().from(sessions);
+      const twoDaysAgo = now.getTime() - 2 * 24 * 60 * 60 * 1000;
+      const guest = { sessionId: session.id, seats: 1, email: "a@example.com" };
+      await db.insert(holds).values([
+        { ...guest, name: "Due", expiresAt: new Date(twoDaysAgo) },
+        { ...guest, name: "Recent", expiresAt: new Date(twoDaysAgo + 1) },
+        { ...guest, name: "Active", expiresAt: new Date(now.getTime() + 1) },
+      ]);
+
+      const response = await GET(request("Bearer test-secret"));
+
+      expect(response.status).toBe(200);
+      const kept = await db.select({ name: holds.name }).from(holds);
+      expect(kept.map((hold) => hold.name).sort()).toEqual([
+        "Active",
+        "Recent",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,3 +1,4 @@
+import { deleteAbandonedHolds } from "../../../../server/booking/delete-abandoned-holds.ts";
 import { adjustOfflineSeats } from "../../../../server/booking/offline-seats.ts";
 import {
   scheduleUpcomingSessions,
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
   }
   try {
     const db = getDb();
+    await deleteAbandonedHolds(db, new Date());
     await syncExperiences(db);
     const created = await scheduleUpcomingSessions(db, new Date(), Math.random);
     await adjustOfflineSeats(db, new Date(), Math.random);

@@ -26,6 +26,11 @@ const retention: [string, string, string][] = [
     "Name, email and phone are deleted 90 days after your Session.",
   ],
   [
+    "Unpaid Holds",
+    "2 to 3 days",
+    "If you don't finish paying, your name, email and phone are deleted in the first daily clean-up at least 2 days after your Hold ends.",
+  ],
+  [
     "Waitlist Entry",
     "Until the waitlist closes",
     "Deleted when that Session's waitlist closes.",
@@ -101,8 +106,9 @@ export default function PrivacyPage() {
             quickly if a host needs to reschedule.
           </p>
           <p>
-            These Guest details are deleted 90 days after the Session. Payment
-            records stay, and hold no name or email.
+            If you book, these details are deleted 90 days after the Session. If
+            you don't finish paying, they are deleted 2 to 3 days after your
+            Hold ends. Payment records stay, and hold no name or email.
           </p>
         </PolicyCard>
         <PolicyCard
