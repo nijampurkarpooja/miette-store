@@ -2,8 +2,8 @@ import { asc, eq, gt, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
 import { sessions } from "../db/schema.ts";
-import { heldSeatsBySession } from "./held-seats.ts";
 import { SCHEDULER_LOCK_KEY } from "./schedule-sessions.ts";
+import { takenSeatsBySession } from "./taken-seats.ts";
 
 const SOLD_OUT_CHANCE = 0.25;
 const MAX_FIRST_OFFLINE_SEATS = 8;
@@ -52,14 +52,14 @@ export async function adjustOfflineSeats(
       .orderBy(asc(sessions.startsAt))
       .for("update");
 
-    const held = await heldSeatsBySession(
+    const taken = await takenSeatsBySession(
       tx,
       upcoming.map((session) => session.id),
       now,
     );
 
     const adjusted = upcoming.map(({ seats, ...session }) => {
-      const capacity = Math.max(0, seats - (held.get(session.id) ?? 0));
+      const capacity = Math.max(0, seats - (taken.get(session.id) ?? 0));
       return {
         ...session,
         capacity,

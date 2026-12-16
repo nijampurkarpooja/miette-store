@@ -8,6 +8,7 @@ import {
 } from "../../lib/booking-form.ts";
 import { placeHold } from "../booking/place-hold.ts";
 import { getDb } from "../db/index.ts";
+import { errorCode } from "../error-code.ts";
 import { isWithinHourlyLimit } from "../rate-limit.ts";
 
 const FORM = "hold";
@@ -17,13 +18,6 @@ const TRIES_PER_EMAIL = 5;
 async function clientIp(): Promise<string> {
   const forwarded = (await headers()).get("x-forwarded-for");
   return forwarded?.split(",")[0].trim() || "unknown";
-}
-
-function errorCode(error: unknown): string {
-  if (!(error instanceof Error)) return "unknown";
-  const { cause } = error;
-  if (typeof cause !== "object" || cause === null) return error.name;
-  return "code" in cause ? String(cause.code) : error.name;
 }
 
 export async function holdSeats(formData: FormData): Promise<BookingFormState> {

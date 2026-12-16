@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { SessionStatus } from "../../lib/session-schema.ts";
 import { sessions } from "../db/schema.ts";
-import { heldSeatsBySession } from "./held-seats.ts";
+import { takenSeatsBySession } from "./taken-seats.ts";
 
 const WAITLIST_CLOSES_BEFORE_START_MS = 12 * 60 * 60 * 1000;
 
@@ -20,12 +20,12 @@ export function seatsAvailable(
     startsAt: Date;
     seats: number;
     offlineSeats: number;
-    heldSeats: number;
+    takenSeats: number;
   },
   now: Date,
 ): number {
   if (session.startsAt <= now) return 0;
-  return Math.max(0, session.seats - session.offlineSeats - session.heldSeats);
+  return Math.max(0, session.seats - session.offlineSeats - session.takenSeats);
 }
 
 export async function seatsLeft<TSchema extends Record<string, unknown>>(
@@ -42,9 +42,9 @@ export async function seatsLeft<TSchema extends Record<string, unknown>>(
     .from(sessions)
     .where(eq(sessions.id, sessionId));
   if (!session) return null;
-  const held = await heldSeatsBySession(db, [sessionId], now);
+  const taken = await takenSeatsBySession(db, [sessionId], now);
   return seatsAvailable(
-    { ...session, heldSeats: held.get(sessionId) ?? 0 },
+    { ...session, takenSeats: taken.get(sessionId) ?? 0 },
     now,
   );
 }

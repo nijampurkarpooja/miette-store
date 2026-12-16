@@ -10,7 +10,13 @@ import {
   vi,
 } from "vitest";
 import * as schema from "../../../../server/db/schema.ts";
-import { holds, rateLimits, sessions } from "../../../../server/db/schema.ts";
+import {
+  bookings,
+  holds,
+  payments,
+  rateLimits,
+  sessions,
+} from "../../../../server/db/schema.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool, { schema, casing: "snake_case" });
@@ -26,6 +32,8 @@ function request(authorization?: string) {
 }
 
 beforeEach(async () => {
+  await db.delete(bookings);
+  await db.delete(payments);
   await db.delete(holds);
   await db.delete(sessions);
   await db.delete(rateLimits);
@@ -34,6 +42,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.unstubAllEnvs();
+  await db.delete(bookings);
+  await db.delete(payments);
   await db.delete(holds);
 });
 
@@ -78,7 +88,7 @@ describe("GET /api/cron/schedule-sessions", () => {
     expect(await db.$count(rateLimits)).toBe(0);
   });
 
-  it("deletes Holds 2 days after they expire and keeps newer ones", async () => {
+  it("deletes unpaid Holds 2 days after they expire and keeps newer or booked ones", async () => {
     const now = new Date("2026-06-03T10:00:00.000Z");
     vi.useFakeTimers({ now, toFake: ["Date"] });
     try {
@@ -86,6 +96,17 @@ describe("GET /api/cron/schedule-sessions", () => {
       const [session] = await db.select().from(sessions);
       const twoDaysAgo = now.getTime() - 2 * 24 * 60 * 60 * 1000;
       const guest = { sessionId: session.id, seats: 1, email: "a@example.com" };
+      const [booked] = await db
+        .insert(holds)
+        .values({ ...guest, name: "Booked", expiresAt: new Date(twoDaysAgo) })
+        .returning({ holdId: holds.id });
+      const [payment] = await db
+        .insert(payments)
+        .values({ orderId: "order", amountInPaise: 120000 })
+        .returning({ paymentId: payments.id });
+      await db
+        .insert(bookings)
+        .values({ ...booked, ...payment, reference: "MIE-22222" });
       await db.insert(holds).values([
         { ...guest, name: "Due", expiresAt: new Date(twoDaysAgo) },
         { ...guest, name: "Recent", expiresAt: new Date(twoDaysAgo + 1) },
@@ -98,6 +119,7 @@ describe("GET /api/cron/schedule-sessions", () => {
       const kept = await db.select({ name: holds.name }).from(holds);
       expect(kept.map((hold) => hold.name).sort()).toEqual([
         "Active",
+        "Booked",
         "Recent",
       ]);
     } finally {

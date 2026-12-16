@@ -73,6 +73,33 @@ export const holds = pgTable(
   ],
 );
 
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: text().notNull().unique("payments_order_id_unique"),
+    amountInPaise: integer().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("payments_amount_positive", sql`${table.amountInPaise} > 0`),
+  ],
+);
+
+export const bookings = pgTable("bookings", {
+  id: uuid().primaryKey().defaultRandom(),
+  holdId: uuid()
+    .notNull()
+    .unique("bookings_hold_id_unique")
+    .references(() => holds.id),
+  paymentId: uuid()
+    .notNull()
+    .unique("bookings_payment_id_unique")
+    .references(() => payments.id),
+  reference: text().notNull().unique("bookings_reference_unique"),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
 export const rateLimits = pgTable(
   "rate_limits",
   {

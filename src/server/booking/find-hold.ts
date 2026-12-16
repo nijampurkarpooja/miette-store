@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
-import { experiences, holds, sessions } from "../db/schema.ts";
+import { bookings, experiences, holds, sessions } from "../db/schema.ts";
 
 export async function findHold(
   db: NodePgDatabase<typeof schema>,
@@ -16,10 +16,12 @@ export async function findHold(
       priceInPaise: sessions.priceInPaise,
       experienceTitle: experiences.title,
       experienceSlug: experiences.slug,
+      bookingId: bookings.id,
     })
     .from(holds)
     .innerJoin(sessions, eq(sessions.id, holds.sessionId))
     .innerJoin(experiences, eq(experiences.id, sessions.experienceId))
+    .leftJoin(bookings, eq(bookings.holdId, holds.id))
     .where(eq(holds.id, holdId));
   return hold ?? null;
 }
