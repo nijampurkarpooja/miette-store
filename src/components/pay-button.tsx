@@ -32,7 +32,7 @@ export function PayButton({
         (): PayHoldState => ({ status: "failed" }),
       );
       if (result.status === "booked") {
-        startNavigation(() => router.replace(`/booking/${result.bookingId}`));
+        window.location.replace(`/booking/${result.bookingId}`);
       }
       if (result.status === "hold-ended") {
         startNavigation(() => router.refresh());
@@ -41,7 +41,7 @@ export function PayButton({
     },
     null,
   );
-  const isBusy = isPending || isNavigating;
+  const isBusy = isPending || isNavigating || state?.status === "booked";
   const alert = isBusy || !state ? null : alertMessages[state.status];
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

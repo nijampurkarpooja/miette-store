@@ -149,6 +149,8 @@ test("a Guest can end their Hold to change Seats", async ({
 
   await page.getByRole("button", { name: "Change Seats or Session" }).click();
   await expect(page).toHaveURL(`/experiences/${slug}#sessions`);
+  await expect(page.getByLabel("Your name")).toHaveValue("Asha");
+  await expect(page.getByLabel("Email")).toHaveValue(email);
   await holdSeats("1");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "We're holding 1 Seat for you",
@@ -159,6 +161,38 @@ test("a Guest can end their Hold to change Seats", async ({
     "Your Hold has ended",
   );
 });
+
+for (const way of ["See more Experiences", "Back"]) {
+  test(`the booking form is empty when a Guest returns from a Booking by ${way}`, async ({
+    page,
+    request,
+  }) => {
+    const { slug } = await findBookable(request);
+    await page.goto("/experiences");
+    const experience = page
+      .locator(`a[href^="/experiences/${slug}"]`)
+      .filter({ visible: true })
+      .first();
+    await experience.click();
+    const name = page.getByRole("textbox", { name: "Your name" });
+    const email = page.getByRole("textbox", { name: "Email" });
+    await name.fill("Asha");
+    await email.fill(`${randomUUID()}@example.com`);
+    await page.getByRole("button", { name: /^Hold 1 Seat/ }).click();
+    await page.getByRole("button", { name: /^Pay/ }).click();
+    await expect(page).toHaveURL(/\/booking\//);
+
+    if (way === "Back") {
+      await page.goBack();
+    } else {
+      await page.getByRole("link", { name: way }).click();
+      await experience.click();
+    }
+    await expect(page).toHaveURL(new RegExp(`/experiences/${slug}`));
+    await expect(name).toHaveValue("");
+    await expect(email).toHaveValue("");
+  });
+}
 
 test("a Guest who already paid in another tab is taken to the Booking", async ({
   page,
@@ -180,6 +214,11 @@ test("a Guest who already paid in another tab is taken to the Booking", async ({
 
   await change.click();
   await expect(page).toHaveURL(otherTab.url());
+
+  await page.goBack();
+  await expect(page.getByRole("textbox", { name: "Your name" })).toHaveValue(
+    "",
+  );
 });
 
 test("a Guest who pays after the Hold has ended sees that it ended", async ({

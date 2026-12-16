@@ -32,13 +32,13 @@ export function ChangeHoldButton({
         startNavigation(() => router.replace(bookingHref));
       }
       if (result.status === "booked") {
-        startNavigation(() => router.refresh());
+        window.location.reload();
       }
       return result;
     },
     null,
   );
-  const isBusy = isPending || isNavigating;
+  const isBusy = isPending || isNavigating || state?.status === "booked";
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
