@@ -51,3 +51,23 @@ export const sessions = pgTable(
     ),
   ],
 );
+
+export const holds = pgTable(
+  "holds",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    sessionId: uuid()
+      .notNull()
+      .references(() => sessions.id),
+    seats: integer().notNull(),
+    name: text().notNull(),
+    email: text().notNull(),
+    phone: text(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("holds_session_id_idx").on(table.sessionId),
+    check("holds_seats_between_1_and_4", sql`${table.seats} between 1 and 4`),
+  ],
+);

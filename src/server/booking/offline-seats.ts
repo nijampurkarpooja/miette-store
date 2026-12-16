@@ -2,6 +2,7 @@ import { asc, eq, gt, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
 import { sessions } from "../db/schema.ts";
+import { heldSeatsBySession } from "./held-seats.ts";
 import { SCHEDULER_LOCK_KEY } from "./schedule-sessions.ts";
 
 const SOLD_OUT_CHANCE = 0.25;
@@ -48,19 +49,31 @@ export async function adjustOfflineSeats(
       })
       .from(sessions)
       .where(gt(sessions.startsAt, now))
-      .orderBy(asc(sessions.startsAt));
+      .orderBy(asc(sessions.startsAt))
+      .for("update");
 
-    const adjusted = upcoming.map((session) => ({
-      ...session,
-      next: nextOfflineSeats(session.offlineSeats, session.seats, random),
-    }));
+    const held = await heldSeatsBySession(
+      tx,
+      upcoming.map((session) => session.id),
+      now,
+    );
 
-    if (!adjusted.some((session) => session.next === session.seats)) {
-      const notReleased = adjusted.filter(
+    const adjusted = upcoming.map(({ seats, ...session }) => {
+      const capacity = Math.max(0, seats - (held.get(session.id) ?? 0));
+      return {
+        ...session,
+        capacity,
+        next: nextOfflineSeats(session.offlineSeats, capacity, random),
+      };
+    });
+
+    const withOpenSeats = adjusted.filter((session) => session.capacity > 0);
+    if (!withOpenSeats.some((session) => session.next === session.capacity)) {
+      const notReleased = withOpenSeats.filter(
         (session) => session.next >= session.offlineSeats,
       );
       const soldOut = notReleased[upTo(notReleased.length - 1, random)];
-      if (soldOut) soldOut.next = soldOut.seats;
+      if (soldOut) soldOut.next = soldOut.capacity;
     }
 
     for (const session of adjusted) {
