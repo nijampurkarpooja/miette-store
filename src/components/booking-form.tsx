@@ -28,6 +28,9 @@ const label = "mb-step-xs block font-mono text-label-sm uppercase";
 const control =
   "min-h-11 w-full border-2 border-primary bg-surface-container-lowest px-step-md py-step-sm text-body-md text-primary aria-invalid:border-error";
 
+const CHANGE_HOLD_HINT =
+  "If you're holding Seats, change them from your Hold page, or wait up to 10 minutes for the Hold to end.";
+
 function countSeats(seats: number) {
   return seats === 1 ? "1 Seat" : `${seats} Seats`;
 }
@@ -48,15 +51,15 @@ function alertMessage(
     return "That didn't go through. Please try again.";
   }
   if (state.status === "seat-limit" && state.sessionId === sessionId) {
-    return `You can book up to ${MAX_SEATS_PER_EMAIL} Seats for a Session with one email, including Seats you've already booked. Try fewer Seats, if you can, or another date.`;
+    return `You can book up to ${MAX_SEATS_PER_EMAIL} Seats for a Session with one email, including Seats you've booked or are holding. Try fewer Seats, if you can, or another date. ${CHANGE_HOLD_HINT}`;
   }
   if (state.status !== "not-enough-seats" || state.sessionId !== sessionId) {
     return null;
   }
   if (state.seatsLeft === 0) {
     return hasAvailable
-      ? "No Seats are left for this Session. Choose another date to continue."
-      : "No Seats are left for this Session, and there are no other dates with Seats yet.";
+      ? `No Seats are left for this Session. Choose another date to continue. ${CHANGE_HOLD_HINT}`
+      : `No Seats are left for this Session, and there are no other dates with Seats yet. ${CHANGE_HOLD_HINT}`;
   }
   return state.seatsLeft === 1
     ? "Only 1 Seat is left, so we've changed your choice to 1."

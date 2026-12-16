@@ -22,8 +22,8 @@ test.use({
   isMobile: true,
 });
 
-test.beforeEach(async ({ page }) => {
-  await page.setExtraHTTPHeaders({
+test.beforeEach(async ({ context }) => {
+  await context.setExtraHTTPHeaders({
     "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`,
   });
 });
@@ -122,8 +122,64 @@ test("a Guest can try again when a payment doesn't go through", async ({
   ).toBeVisible();
   await expect(pay).toHaveAttribute("aria-disabled", "false");
 
-  await page.getByRole("link", { name: "Change Seats or Session" }).click();
-  await expect(page.getByRole("button", { name: /^Hold/ })).toBeVisible();
+  const change = page.getByRole("button", { name: "Change Seats or Session" });
+  await change.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "We couldn't end your Hold" }),
+  ).toBeVisible();
+  await expect(pay).toBeVisible();
+});
+
+test("a Guest can end their Hold to change Seats", async ({
+  page,
+  request,
+}) => {
+  const { slug } = await findBookable(request);
+  await page.goto(`/experiences/${slug}`);
+  const email = `${randomUUID()}@example.com`;
+  async function holdSeats(seats: string) {
+    await page.getByLabel("Your name").fill("Asha");
+    await page.getByLabel("Seats", { exact: true }).selectOption(seats);
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: /^Hold \d/ }).click();
+  }
+  await holdSeats("2");
+  await expect(page).toHaveURL(/\/hold\//);
+  const firstHold = page.url();
+
+  await page.getByRole("button", { name: "Change Seats or Session" }).click();
+  await expect(page).toHaveURL(`/experiences/${slug}#sessions`);
+  await holdSeats("1");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "We're holding 1 Seat for you",
+  );
+
+  await page.goto(firstHold);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Your Hold has ended",
+  );
+});
+
+test("a Guest who already paid in another tab is taken to the Booking", async ({
+  page,
+  context,
+  request,
+}) => {
+  const { slug } = await findBookable(request);
+  await page.goto(`/experiences/${slug}`);
+  await page.getByLabel("Your name").fill("Asha");
+  await page.getByLabel("Email").fill(`${randomUUID()}@example.com`);
+  await page.getByRole("button", { name: /^Hold 1 Seat/ }).click();
+  const change = page.getByRole("button", { name: "Change Seats or Session" });
+  await expect(change).toBeVisible();
+
+  const otherTab = await context.newPage();
+  await otherTab.goto(page.url());
+  await otherTab.getByRole("button", { name: /^Pay/ }).click();
+  await expect(otherTab).toHaveURL(/\/booking\//);
+
+  await change.click();
+  await expect(page).toHaveURL(otherTab.url());
 });
 
 test("a Guest who pays after the Hold has ended sees that it ended", async ({

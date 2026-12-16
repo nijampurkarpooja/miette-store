@@ -1,16 +1,15 @@
-import { and, eq, gt, notExists, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import {
   MAX_SEATS_PER_EMAIL,
   MAX_SEATS_PER_HOLD,
 } from "../../lib/booking-form.ts";
 import type * as schema from "../db/schema.ts";
-import { bookings, holds, sessions } from "../db/schema.ts";
+import { holds, sessions } from "../db/schema.ts";
 import { seatsLeft } from "./availability.ts";
-import { isHeldWith } from "./taken-seats.ts";
+import { takenSeatsBySession } from "./taken-seats.ts";
 
 export const HOLD_DURATION_MS = 10 * 60 * 1000;
-const CLOCK_SKEW_MARGIN_MS = 60 * 1000;
 
 export type PlaceHoldInput = {
   sessionId: string;
@@ -44,32 +43,18 @@ export async function placeHold(
       .for("update");
     if (!session) return { status: "unknown-session" };
 
-    const left = (await seatsLeft(tx, sessionId, now, email)) ?? 0;
+    const takenWithEmail = await takenSeatsBySession(
+      tx,
+      [sessionId],
+      now,
+      email,
+    );
+    if ((takenWithEmail.get(sessionId) ?? 0) + seats > MAX_SEATS_PER_EMAIL) {
+      return { status: "seat-limit" };
+    }
+
+    const left = (await seatsLeft(tx, sessionId, now)) ?? 0;
     if (seats > left) return { status: "not-enough-seats", seatsLeft: left };
-
-    const [{ booked }] = await tx
-      .select({ booked: sql<number>`coalesce(sum(${holds.seats}), 0)::int` })
-      .from(holds)
-      .innerJoin(bookings, eq(bookings.holdId, holds.id))
-      .where(and(eq(holds.sessionId, sessionId), isHeldWith(email)));
-    if (booked + seats > MAX_SEATS_PER_EMAIL) return { status: "seat-limit" };
-
-    await tx
-      .update(holds)
-      .set({ expiresAt: new Date(now.getTime() - CLOCK_SKEW_MARGIN_MS) })
-      .where(
-        and(
-          eq(holds.sessionId, sessionId),
-          isHeldWith(email),
-          gt(holds.expiresAt, now),
-          notExists(
-            tx
-              .select({ id: bookings.id })
-              .from(bookings)
-              .where(eq(bookings.holdId, holds.id)),
-          ),
-        ),
-      );
 
     const expiresAt = new Date(now.getTime() + HOLD_DURATION_MS);
     const [hold] = await tx

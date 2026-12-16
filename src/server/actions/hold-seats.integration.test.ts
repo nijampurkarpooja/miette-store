@@ -179,8 +179,12 @@ describe("holdSeats", () => {
       statuses.push((await holdSeats(form({ seats: "1" }))).status);
     }
 
-    expect(statuses).toEqual([...Array(5).fill("placed"), "too-many-tries"]);
-    expect(await db.$count(holds)).toBe(5);
+    expect(statuses).toEqual([
+      ...Array(4).fill("placed"),
+      "seat-limit",
+      "too-many-tries",
+    ]);
+    expect(await db.$count(holds)).toBe(4);
   });
 
   it("stops the 21st try in an hour from one IP, whatever the email", async () => {

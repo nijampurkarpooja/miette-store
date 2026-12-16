@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
-import { bookings, holds, payments, sessions } from "../db/schema.ts";
+import { bookings, holds, payments } from "../db/schema.ts";
 import { createBookingReference } from "./booking-reference.ts";
+import { lockSessionOfHold } from "./lock-session.ts";
 
 const REFERENCE_TRIES = 5;
 
@@ -16,12 +17,7 @@ export async function confirmBooking(
 ): Promise<ConfirmBookingResult> {
   const { holdId, orderId, amountInPaise } = payment;
   return db.transaction(async (tx) => {
-    await tx
-      .select({ id: sessions.id })
-      .from(sessions)
-      .innerJoin(holds, eq(holds.sessionId, sessions.id))
-      .where(eq(holds.id, holdId))
-      .for("update", { of: sessions });
+    await lockSessionOfHold(tx, holdId);
 
     const [hold] = await tx
       .select({ expiresAt: holds.expiresAt, bookingId: bookings.id })

@@ -1,20 +1,6 @@
-import {
-  and,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  not,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { bookings, holds } from "../db/schema.ts";
-
-export function isHeldWith(email: string): SQL {
-  return sql`lower(${holds.email}) = lower(${email})`;
-}
 
 export async function takenSeatsBySession<
   TSchema extends Record<string, unknown>,
@@ -22,7 +8,7 @@ export async function takenSeatsBySession<
   db: NodePgDatabase<TSchema>,
   sessionIds: string[],
   now: Date,
-  ignoreUnpaidHoldsOf?: string,
+  email?: string,
 ): Promise<Map<string, number>> {
   if (sessionIds.length === 0) return new Map();
   const rows = await db
@@ -35,15 +21,10 @@ export async function takenSeatsBySession<
     .where(
       and(
         inArray(holds.sessionId, sessionIds),
-        or(
-          isNotNull(bookings.id),
-          and(
-            gt(holds.expiresAt, now),
-            ignoreUnpaidHoldsOf === undefined
-              ? undefined
-              : not(isHeldWith(ignoreUnpaidHoldsOf)),
-          ),
-        ),
+        or(isNotNull(bookings.id), gt(holds.expiresAt, now)),
+        email === undefined
+          ? undefined
+          : sql`lower(${holds.email}) = lower(${email})`,
       ),
     )
     .groupBy(holds.sessionId);

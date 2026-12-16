@@ -32,7 +32,6 @@ export async function seatsLeft<TSchema extends Record<string, unknown>>(
   db: NodePgDatabase<TSchema>,
   sessionId: string,
   now: Date,
-  ignoreUnpaidHoldsOf?: string,
 ): Promise<number | null> {
   const [session] = await db
     .select({
@@ -43,12 +42,7 @@ export async function seatsLeft<TSchema extends Record<string, unknown>>(
     .from(sessions)
     .where(eq(sessions.id, sessionId));
   if (!session) return null;
-  const taken = await takenSeatsBySession(
-    db,
-    [sessionId],
-    now,
-    ignoreUnpaidHoldsOf,
-  );
+  const taken = await takenSeatsBySession(db, [sessionId], now);
   return seatsAvailable(
     { ...session, takenSeats: taken.get(sessionId) ?? 0 },
     now,

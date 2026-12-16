@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { z } from "zod";
+import { ChangeHoldButton } from "@/components/change-hold-button";
 import { HoldTimer } from "@/components/hold-timer";
 import { ArrowIcon, NoticeIcon } from "@/components/icons";
 import { PayButton } from "@/components/pay-button";
@@ -126,14 +127,12 @@ export default async function HoldPage({ params }: PageProps<"/hold/[id]">) {
             </dl>
           </div>
           {isActive && <PayButton holdId={id} total={total} />}
-          <div className="flex flex-col justify-between gap-x-step-sm text-body-sm text-on-surface-variant sm:flex-row sm:items-center">
-            <Link href="/refunds" className={quietLink}>
+          <div className="flex flex-col justify-between gap-x-step-sm text-body-sm text-on-surface-variant sm:flex-row sm:items-start">
+            <Link href="/refunds" className={`${quietLink} shrink-0`}>
               Free to cancel up to 48 hours before
             </Link>
             {isActive && (
-              <Link href={bookingHref} className={quietLink}>
-                Change Seats or Session
-              </Link>
+              <ChangeHoldButton holdId={id} bookingHref={bookingHref} />
             )}
           </div>
         </div>
