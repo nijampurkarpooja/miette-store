@@ -1,8 +1,9 @@
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import type { SessionStatus } from "../../lib/session-schema.ts";
 import type * as schema from "../db/schema.ts";
 import { experiences, sessions } from "../db/schema.ts";
-import { seatsAvailable } from "./availability.ts";
+import { seatsAvailable, sessionStatus } from "./availability.ts";
 
 const MAX_UPCOMING_SESSIONS = 24;
 
@@ -13,6 +14,7 @@ export type UpcomingSession = {
   endsAt: Date;
   priceInPaise: number;
   seatsLeft: number;
+  status: SessionStatus;
 };
 
 export async function listUpcomingSessions(
@@ -40,13 +42,17 @@ export async function listUpcomingSessions(
     )
     .orderBy(asc(sessions.startsAt))
     .limit(MAX_UPCOMING_SESSIONS);
-  return rows.map(({ seats, offlineSeats, ...row }) => ({
-    ...row,
-    seatsLeft: seatsAvailable(
+  return rows.map(({ seats, offlineSeats, ...row }) => {
+    const seatsLeft = seatsAvailable(
       { startsAt: row.startsAt, seats, offlineSeats },
       now,
-    ),
-  }));
+    );
+    return {
+      ...row,
+      seatsLeft,
+      status: sessionStatus({ startsAt: row.startsAt, seatsLeft }, now),
+    };
+  });
 }
 
 export async function listScheduledExperienceIds(

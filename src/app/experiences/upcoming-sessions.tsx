@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { SeatsBadge } from "@/components/seats-badge";
 import { crafts } from "@/content/crafts";
 import { type Experience, experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
@@ -27,11 +28,6 @@ function heroOf(experience: Experience) {
   const hero = experience.images.find((image) => image.role === "hero");
   if (!hero) throw new Error(`Missing hero for "${experience.slug}"`);
   return hero;
-}
-
-function seatsBadge(seatsLeft: number): string {
-  if (seatsLeft === 0) return "Fully booked";
-  return seatsLeft === 1 ? "1 Seat left" : `${seatsLeft} Seats left`;
 }
 
 function whenOf(summary: SessionSummary): string {
@@ -67,11 +63,7 @@ function Spotlight({
         </div>
         <div className="flex flex-col gap-step-md md:col-span-6 lg:col-span-5">
           <div className="flex flex-wrap items-center justify-between gap-step-sm">
-            <span
-              className={`${label} border border-on-primary bg-tertiary-container px-3 py-1 font-bold text-primary`}
-            >
-              {seatsBadge(session.seatsLeft)}
-            </span>
+            <SeatsBadge session={session} />
             <span className={`${label} text-inverse-primary`}>
               {forCraft
                 ? `Next in ${crafts.find((craft) => craft.id === experience.craft)?.label}`
@@ -160,15 +152,7 @@ function SessionCard({
             </time>
           </p>
         )}
-        <span
-          className={`${label} ${
-            accent
-              ? "bg-primary px-2.5 py-0.5 text-on-primary"
-              : "border border-primary bg-tertiary-container px-3 py-1 text-primary"
-          }`}
-        >
-          {seatsBadge(session.seatsLeft)}
-        </span>
+        <SeatsBadge session={session} />
       </div>
       {accent ? (
         <div className="border-2 border-primary bg-surface-container-lowest p-1.5">
@@ -243,11 +227,7 @@ function SmallCard({
           >
             {whenOf(summary)}
           </time>
-          <span
-            className={`${label} px-2.5 py-0.5 ${first ? "bg-secondary text-on-secondary" : "bg-primary text-on-primary"}`}
-          >
-            {seatsBadge(session.seatsLeft)}
-          </span>
+          <SeatsBadge session={session} />
         </div>
         <Image
           src={hero.path}

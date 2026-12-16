@@ -82,6 +82,7 @@ describe("GET /api/experiences/[slug]/sessions", () => {
           endsAt: new Date(soon.getTime() + 2 * HOUR).toISOString(),
           priceInPaise: 120000,
           seatsLeft: 12,
+          status: "available",
         },
       ],
     });

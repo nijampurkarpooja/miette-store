@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { experiences, sessions } from "../db/schema.ts";
-import { seatsLeft } from "./availability.ts";
+import { seatsLeft, sessionStatus } from "./availability.ts";
 
 const NOW = new Date("2026-06-01T10:00:00.000Z");
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -98,5 +98,23 @@ describe("seatsLeft", () => {
     expect(
       await seatsLeft(db, "00000000-0000-4000-8000-000000000000", NOW),
     ).toBeNull();
+  });
+});
+
+describe("sessionStatus", () => {
+  const startingIn = (ms: number, seats: number) =>
+    sessionStatus(
+      { startsAt: new Date(NOW.getTime() + ms), seatsLeft: seats },
+      NOW,
+    );
+  const TWELVE_HOURS = 12 * 60 * 60 * 1000;
+
+  it("is available while any Seat is left, however close the start", () => {
+    expect(startingIn(1000, 1)).toBe("available");
+  });
+
+  it("offers the waitlist only while the start is more than 12 hours away", () => {
+    expect(startingIn(TWELVE_HOURS + 1, 0)).toBe("waitlist");
+    expect(startingIn(TWELVE_HOURS, 0)).toBe("full");
   });
 });

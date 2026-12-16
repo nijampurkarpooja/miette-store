@@ -47,7 +47,7 @@ A Guest's paid claim on one or more Seats at a Session.
 _Avoid_: Reservation, order, ticket
 
 **Waitlist Entry**:
-A Guest's request to be offered a Seat at a Session that has none left.
+A Guest's request to be offered a Seat at a Session that has none left. The waitlist closes 12 hours before the Session starts.
 _Avoid_: Waiting list signup, queue position
 
 **Seat Offer**:
