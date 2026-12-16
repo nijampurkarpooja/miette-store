@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -33,12 +34,16 @@ async function insertSession(days = 1, seats = 8) {
   return row.id;
 }
 
-function guest(sessionId: string, seats: number) {
+function guest(
+  sessionId: string,
+  seats: number,
+  email = `${randomUUID()}@example.com`,
+) {
   return {
     sessionId,
     seats,
     name: "Asha",
-    email: "asha@example.com",
+    email,
     phone: null,
   };
 }
@@ -73,7 +78,11 @@ describe("placeHold", () => {
   it("stores the Hold for 10 minutes and takes its Seats", async () => {
     const sessionId = await insertSession();
 
-    const result = await placeHold(db, guest(sessionId, 3), NOW);
+    const result = await placeHold(
+      db,
+      guest(sessionId, 3, "asha@example.com"),
+      NOW,
+    );
 
     expect(result).toEqual({
       status: "placed",

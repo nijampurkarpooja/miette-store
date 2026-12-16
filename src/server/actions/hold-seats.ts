@@ -1,12 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
 import {
   type BookingFormState,
   bookingFormSchema,
 } from "../../lib/booking-form.ts";
 import { placeHold } from "../booking/place-hold.ts";
+import { clientIp } from "../client-ip.ts";
 import { getDb } from "../db/index.ts";
 import { errorCode } from "../error-code.ts";
 import { isWithinHourlyLimit } from "../rate-limit.ts";
@@ -14,11 +14,6 @@ import { isWithinHourlyLimit } from "../rate-limit.ts";
 const FORM = "hold";
 const TRIES_PER_IP = 20;
 const TRIES_PER_EMAIL = 5;
-
-async function clientIp(): Promise<string> {
-  const forwarded = (await headers()).get("x-forwarded-for");
-  return forwarded?.split(",")[0].trim() || "unknown";
-}
 
 export async function holdSeats(formData: FormData): Promise<BookingFormState> {
   if (!(formData instanceof FormData)) return { status: "failed" };
@@ -52,6 +47,9 @@ export async function holdSeats(formData: FormData): Promise<BookingFormState> {
     const result = await placeHold(db, parsed.data, now);
     if (result.status === "placed") {
       return { status: "placed", holdId: result.holdId };
+    }
+    if (result.status === "seat-limit") {
+      return { status: "seat-limit", sessionId };
     }
     return {
       status: "not-enough-seats",

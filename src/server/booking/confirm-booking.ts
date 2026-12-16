@@ -16,19 +16,20 @@ export async function confirmBooking(
 ): Promise<ConfirmBookingResult> {
   const { holdId, orderId, amountInPaise } = payment;
   return db.transaction(async (tx) => {
-    const [hold] = await tx
-      .select({ expiresAt: holds.expiresAt })
-      .from(holds)
-      .innerJoin(sessions, eq(sessions.id, holds.sessionId))
+    await tx
+      .select({ id: sessions.id })
+      .from(sessions)
+      .innerJoin(holds, eq(holds.sessionId, sessions.id))
       .where(eq(holds.id, holdId))
       .for("update", { of: sessions });
-    if (!hold) return { status: "hold-ended" };
 
-    const [existing] = await tx
-      .select({ id: bookings.id })
-      .from(bookings)
-      .where(eq(bookings.holdId, holdId));
-    if (existing) return { status: "booked", bookingId: existing.id };
+    const [hold] = await tx
+      .select({ expiresAt: holds.expiresAt, bookingId: bookings.id })
+      .from(holds)
+      .leftJoin(bookings, eq(bookings.holdId, holds.id))
+      .where(eq(holds.id, holdId));
+    if (!hold) return { status: "hold-ended" };
+    if (hold.bookingId) return { status: "booked", bookingId: hold.bookingId };
     if (hold.expiresAt <= clock()) return { status: "hold-ended" };
 
     const [{ paymentId }] = await tx

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import {
@@ -49,28 +50,34 @@ async function insertSession(seats = 8) {
   return row.id;
 }
 
-function hold(sessionId: string, seats: number) {
+function hold(
+  sessionId: string,
+  seats: number,
+  email = `${randomUUID()}@example.com`,
+) {
   return placeHold(
     db,
     {
       sessionId,
       seats,
       name: "Meera",
-      email: "meera@example.com",
+      email,
       phone: null,
     },
     NOW,
   );
 }
 
-async function placedHold(sessionId: string, seats: number) {
-  const result = await hold(sessionId, seats);
+async function placedHold(sessionId: string, seats: number, email?: string) {
+  const result = await hold(sessionId, seats, email);
   if (result.status !== "placed") throw new Error(result.status);
   return result.holdId;
 }
 
+const withinLimit = async () => true;
+
 function pay(holdId: string, at = NOW, gateway = pretendGateway) {
-  return payForHold(db, gateway, holdId, () => at);
+  return payForHold(db, gateway, holdId, () => at, withinLimit);
 }
 
 async function whileSessionIsLocked(
@@ -212,7 +219,7 @@ describe("payForHold", () => {
     const results = await whileSessionIsLocked(
       sessionId,
       1,
-      () => [payForHold(db, pretendGateway, holdId, () => now)],
+      () => [payForHold(db, pretendGateway, holdId, () => now, withinLimit)],
       () => {
         now = EXPIRY;
       },
@@ -235,6 +242,22 @@ describe("payForHold", () => {
     expect(await db.$count(payments)).toBe(0);
     expect(await seatsLeft(db, sessionId, NOW)).toBe(5);
     expect(await pay(holdId)).toMatchObject({ status: "booked" });
+  });
+
+  it("creates no order once the Booking limit is reached", async () => {
+    const holdId = await placedHold(await insertSession(), 1);
+    const createOrder = vi.fn(pretendGateway.createOrder);
+
+    const result = await payForHold(
+      db,
+      { ...pretendGateway, createOrder },
+      holdId,
+      () => NOW,
+      async () => false,
+    );
+
+    expect(result).toEqual({ status: "too-many-tries" });
+    expect(createOrder).not.toHaveBeenCalled();
   });
 
   it("refuses an unknown Hold", async () => {
@@ -261,6 +284,103 @@ describe("payForHold", () => {
       "MIE-22222",
       "MIE-33333",
     ]);
+  });
+});
+
+describe("one email and one Session", () => {
+  const email = "meera@example.com";
+
+  it("refuses more than 4 Seats across Bookings, whatever the letter case", async () => {
+    const sessionId = await insertSession();
+    await pay(await placedHold(sessionId, 3, email));
+
+    for (const at of [NOW, EXPIRY]) {
+      const result = await placeHold(
+        db,
+        {
+          sessionId,
+          seats: 2,
+          name: "Meera",
+          email: "MEERA@Example.com",
+          phone: null,
+        },
+        at,
+      );
+      expect(result).toEqual({ status: "seat-limit" });
+    }
+    expect(await db.$count(holds)).toBe(1);
+    expect(await hold(sessionId, 1, email)).toMatchObject({ status: "placed" });
+  });
+
+  it("allows another email or another Session", async () => {
+    const sessionId = await insertSession();
+    await pay(await placedHold(sessionId, 4, email));
+    const [other] = await db
+      .insert(sessions)
+      .values({
+        experienceId: "exp_riso_poster",
+        startsAt: new Date(NOW.getTime() + 2 * DAY),
+        endsAt: new Date(NOW.getTime() + 3 * DAY),
+        priceInPaise: 120000,
+        seats: 8,
+      })
+      .returning({ id: sessions.id });
+
+    expect(await hold(sessionId, 4, "asha@example.com")).toMatchObject({
+      status: "placed",
+    });
+    expect(await hold(other.id, 4, email)).toMatchObject({ status: "placed" });
+  });
+
+  it("replaces the email's unpaid Hold, which can no longer be paid", async () => {
+    const sessionId = await insertSession(4);
+    const first = await placedHold(sessionId, 4, email);
+    const second = await placedHold(sessionId, 3, email.toUpperCase());
+
+    expect(await seatsLeft(db, sessionId, NOW)).toBe(1);
+    expect(await pay(first)).toEqual({ status: "hold-ended" });
+    expect(await pay(second)).toMatchObject({ status: "booked" });
+  });
+
+  it("keeps the unpaid Hold when its replacement doesn't fit", async () => {
+    const sessionId = await insertSession(4);
+    await placedHold(sessionId, 2);
+    const first = await placedHold(sessionId, 1, email);
+
+    expect(await hold(sessionId, 3, email)).toEqual({
+      status: "not-enough-seats",
+      seatsLeft: 2,
+    });
+    expect(await pay(first)).toMatchObject({ status: "booked" });
+  });
+
+  it("counts the email's own booked Seats when a Session is full", async () => {
+    const sessionId = await insertSession(4);
+    await pay(await placedHold(sessionId, 3, email));
+    await pay(await placedHold(sessionId, 1));
+
+    for (const seats of [1, 4]) {
+      expect(await hold(sessionId, seats, email)).toEqual({
+        status: "not-enough-seats",
+        seatsLeft: 0,
+      });
+    }
+  });
+
+  it("never books more than 4 Seats when Holds and payments race", async () => {
+    const sessionId = await insertSession(40);
+    const first = await placedHold(sessionId, 4, email);
+
+    await whileSessionIsLocked(sessionId, ATTEMPTS, () => [
+      pay(first),
+      ...Array.from({ length: ATTEMPTS - 1 }, async () => {
+        const held = await hold(sessionId, 4, email);
+        return held.status === "placed" ? pay(held.holdId) : held;
+      }),
+    ]);
+
+    expect(await db.$count(bookings)).toBe(1);
+    expect(await seatsLeft(db, sessionId, NOW)).toBe(36);
   });
 });
 

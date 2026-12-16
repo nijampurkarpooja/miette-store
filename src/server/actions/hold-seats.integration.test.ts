@@ -12,7 +12,13 @@ import {
 import { findHold } from "../booking/find-hold.ts";
 import { syncExperiences } from "../booking/schedule-sessions.ts";
 import * as schema from "../db/schema.ts";
-import { holds, rateLimits, sessions } from "../db/schema.ts";
+import {
+  bookings,
+  holds,
+  payments,
+  rateLimits,
+  sessions,
+} from "../db/schema.ts";
 
 const HOUR = 60 * 60 * 1000;
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -43,6 +49,8 @@ function form(fields: Record<string, string> = {}) {
 }
 
 async function clearTables() {
+  await db.delete(bookings);
+  await db.delete(payments);
   await db.delete(holds);
   await db.delete(sessions);
   await db.delete(rateLimits);
@@ -140,6 +148,25 @@ describe("holdSeats", () => {
       status: "not-enough-seats",
       sessionId: unknown,
       seatsLeft: 0,
+    });
+  });
+
+  it("refuses a 5th booked Seat for one email", async () => {
+    const held = await holdSeats(form({ seats: "4" }));
+    if (held.status !== "placed") throw new Error(held.status);
+    const [payment] = await db
+      .insert(payments)
+      .values({ orderId: "order_1", amountInPaise: 480000 })
+      .returning({ id: payments.id });
+    await db.insert(bookings).values({
+      holdId: held.holdId,
+      paymentId: payment.id,
+      reference: "MIE-22222",
+    });
+
+    expect(await holdSeats(form({ seats: "1" }))).toEqual({
+      status: "seat-limit",
+      sessionId,
     });
   });
 

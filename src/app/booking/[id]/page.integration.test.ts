@@ -70,6 +70,7 @@ async function book() {
     pretendGateway,
     hold.holdId,
     () => new Date(),
+    async () => true,
   );
   if (result.status !== "booked") throw new Error(result.status);
   return { holdId: hold.holdId, bookingId: result.bookingId };

@@ -12,11 +12,15 @@ export async function payForHold(
   gateway: PaymentGateway,
   holdId: string,
   clock: () => Date,
-): Promise<ConfirmBookingResult | { status: "not-paid" }> {
+  isWithinBookingLimit: () => Promise<boolean>,
+): Promise<
+  ConfirmBookingResult | { status: "not-paid" } | { status: "too-many-tries" }
+> {
   const hold = await findHold(db, holdId);
   if (!hold) return { status: "hold-ended" };
   if (hold.bookingId) return { status: "booked", bookingId: hold.bookingId };
   if (hold.expiresAt <= clock()) return { status: "hold-ended" };
+  if (!(await isWithinBookingLimit())) return { status: "too-many-tries" };
 
   const amountInPaise = hold.seats * hold.priceInPaise;
   const { orderId } = await gateway.createOrder(amountInPaise);

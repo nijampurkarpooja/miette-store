@@ -16,6 +16,7 @@ import { ArrowIcon, NoticeIcon } from "@/components/icons";
 import {
   type BookingField,
   type BookingFormState,
+  MAX_SEATS_PER_EMAIL,
   MAX_SEATS_PER_HOLD,
 } from "@/lib/booking-form";
 import { formatPrice } from "@/lib/money";
@@ -45,6 +46,9 @@ function alertMessage(
   }
   if (state.status === "failed") {
     return "That didn't go through. Please try again.";
+  }
+  if (state.status === "seat-limit" && state.sessionId === sessionId) {
+    return `You can book up to ${MAX_SEATS_PER_EMAIL} Seats for a Session with one email, including Seats you've already booked. Try fewer Seats, if you can, or another date.`;
   }
   if (state.status !== "not-enough-seats" || state.sessionId !== sessionId) {
     return null;

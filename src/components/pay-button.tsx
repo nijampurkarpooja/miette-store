@@ -10,6 +10,13 @@ import {
 import { ArrowIcon, NoticeIcon } from "@/components/icons";
 import { type PayHoldState, payHold } from "@/server/actions/pay-hold";
 
+const alertMessages: Partial<Record<PayHoldState["status"], string>> = {
+  failed:
+    "We couldn't confirm your payment. Check your connection and try again. If it already went through, we'll show your Booking.",
+  "too-many-tries":
+    "Too many payment tries from your network. Please wait an hour, then hold your Seats again. You haven't been charged.",
+};
+
 export function PayButton({
   holdId,
   total,
@@ -35,6 +42,7 @@ export function PayButton({
     null,
   );
   const isBusy = isPending || isNavigating;
+  const alert = isBusy || !state ? null : alertMessages[state.status];
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,11 +52,10 @@ export function PayButton({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-step-sm">
       <div role="alert">
-        {!isBusy && state?.status === "failed" && (
+        {alert && (
           <p className="flex items-start gap-step-sm border-2 border-error bg-error-container p-step-sm font-medium text-body-sm text-on-error-container">
             <NoticeIcon />
-            We couldn't confirm your payment. Check your connection and try
-            again. If it already went through, we'll show your Booking.
+            {alert}
           </p>
         )}
       </div>

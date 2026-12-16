@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const MAX_SEATS_PER_HOLD = 4;
+export const MAX_SEATS_PER_EMAIL = 4;
 
 export const bookingFormSchema = z.object({
   sessionId: z.uuid("Choose a Session"),
@@ -40,5 +41,6 @@ export type BookingFormState =
   | { status: "placed"; holdId: string }
   | { status: "invalid"; errors: Partial<Record<BookingField, string[]>> }
   | { status: "not-enough-seats"; sessionId: string; seatsLeft: number }
+  | { status: "seat-limit"; sessionId: string }
   | { status: "too-many-tries" }
   | { status: "failed" };
