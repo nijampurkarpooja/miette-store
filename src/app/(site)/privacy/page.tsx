@@ -36,7 +36,7 @@ const retention: [string, string, string][] = [
     "Deleted when that Session's waitlist closes.",
   ],
   [
-    "Form limits",
+    "Form and payment limits",
     "About a day",
     "We count tries per hour using hashed copies of your IP address and email. They are deleted in the next daily clean-up after that hour ends.",
   ],
@@ -155,13 +155,15 @@ export default function PrivacyPage() {
         </PolicyCard>
         <PolicyCard
           label="05 · Abuse protection"
-          tag="Forms"
+          tag="Forms and payments"
           title="IP address and email"
-          footer="Used only to rate limit forms"
+          footer="Here, used only to limit tries and Seats"
         >
           <p>
-            We use your IP address and email to rate limit forms, so one person
-            cannot fill a Session's Seats or flood the desk.
+            We use your IP address to limit form and payment tries. We use your
+            email to limit form tries and to count the Seats you hold or book
+            for each Session. This makes it harder for one person to fill a
+            Session or flood the desk.
           </p>
         </PolicyCard>
         <PolicyCard
