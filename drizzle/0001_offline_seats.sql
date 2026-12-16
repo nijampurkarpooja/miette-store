@@ -1,0 +1,2 @@
+ALTER TABLE "sessions" ADD COLUMN "offline_seats" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "sessions" ADD CONSTRAINT "sessions_offline_seats_within_capacity" CHECK ("sessions"."offline_seats" between 0 and "sessions"."seats");

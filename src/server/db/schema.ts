@@ -31,6 +31,7 @@ export const sessions = pgTable(
     endsAt: timestamp({ withTimezone: true }).notNull(),
     priceInPaise: integer().notNull(),
     seats: integer().notNull(),
+    offlineSeats: integer().notNull().default(0),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -44,5 +45,9 @@ export const sessions = pgTable(
       sql`${table.endsAt} > ${table.startsAt}`,
     ),
     check("sessions_seats_positive", sql`${table.seats} > 0`),
+    check(
+      "sessions_offline_seats_within_capacity",
+      sql`${table.offlineSeats} between 0 and ${table.seats}`,
+    ),
   ],
 );

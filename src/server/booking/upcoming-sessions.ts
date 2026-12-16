@@ -28,6 +28,7 @@ export async function listUpcomingSessions(
       endsAt: sessions.endsAt,
       priceInPaise: sessions.priceInPaise,
       seats: sessions.seats,
+      offlineSeats: sessions.offlineSeats,
     })
     .from(sessions)
     .innerJoin(experiences, eq(sessions.experienceId, experiences.id))
@@ -39,9 +40,12 @@ export async function listUpcomingSessions(
     )
     .orderBy(asc(sessions.startsAt))
     .limit(MAX_UPCOMING_SESSIONS);
-  return rows.map(({ seats, ...row }) => ({
+  return rows.map(({ seats, offlineSeats, ...row }) => ({
     ...row,
-    seatsLeft: seatsAvailable({ startsAt: row.startsAt, seats }, now),
+    seatsLeft: seatsAvailable(
+      { startsAt: row.startsAt, seats, offlineSeats },
+      now,
+    ),
   }));
 }
 

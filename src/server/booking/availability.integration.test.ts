@@ -8,7 +8,7 @@ const NOW = new Date("2026-06-01T10:00:00.000Z");
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool, { casing: "snake_case" });
 
-async function insertSession(startsAt: Date) {
+async function insertSession(startsAt: Date, offlineSeats = 0) {
   const [row] = await db
     .insert(sessions)
     .values({
@@ -17,6 +17,7 @@ async function insertSession(startsAt: Date) {
       endsAt: new Date(startsAt.getTime() + 2 * 60 * 60 * 1000),
       priceInPaise: 150000,
       seats: 8,
+      offlineSeats,
     })
     .returning({ id: sessions.id });
   return row.id;
@@ -59,6 +60,15 @@ describe("sessions table rules", () => {
     ).rejects.toThrow();
   });
 
+  it.each([-1, 9])(
+    "rejects %i Offline Seats out of 8",
+    async (offlineSeats) => {
+      await expect(
+        db.insert(sessions).values({ ...valid, offlineSeats }),
+      ).rejects.toThrow();
+    },
+  );
+
   it("rejects a second Session of the same Experience at the same time", async () => {
     await db.insert(sessions).values(valid);
     await expect(db.insert(sessions).values(valid)).rejects.toThrow();
@@ -69,6 +79,13 @@ describe("seatsLeft", () => {
   it("returns the capacity of a future Session", async () => {
     const id = await insertSession(new Date("2026-06-02T10:00:00.000Z"));
     expect(await seatsLeft(db, id, NOW)).toBe(8);
+  });
+
+  it("subtracts Offline Seats", async () => {
+    const some = await insertSession(new Date("2026-06-03T10:00:00.000Z"), 3);
+    const all = await insertSession(new Date("2026-06-04T10:00:00.000Z"), 8);
+    expect(await seatsLeft(db, some, NOW)).toBe(5);
+    expect(await seatsLeft(db, all, NOW)).toBe(0);
   });
 
   it("returns 0 once the Session has started, including at the start instant", async () => {
