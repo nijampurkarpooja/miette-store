@@ -383,7 +383,7 @@ describe("paying through Checkout", () => {
     const { orderId } = await orderOf(holdId);
 
     expect(await checkout(holdId, `${orderId}|pay_1`, NOW, unpaid)).toEqual({
-      status: "not-paid",
+      status: "confirming",
     });
     expect(await db.$count(payments)).toBe(0);
   });

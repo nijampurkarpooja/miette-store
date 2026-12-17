@@ -20,6 +20,8 @@ const alertMessages: Partial<Record<PayHoldState["status"], string>> = {
     "We couldn't confirm your payment. Check your connection and try again. If it already went through, we'll show your Booking.",
   "too-many-tries":
     "Too many payment tries from your network. Please wait an hour, then hold your Seats again. If you already paid, contact us.",
+  confirming:
+    "We're still confirming your payment. Please don't pay again. Reload this page in a minute.",
   "hold-ending":
     "Your Hold is about to end, so there isn't time to pay. You haven't been charged.",
 };
@@ -58,8 +60,10 @@ export function PayButton({
     },
     null,
   );
-  const isBusy = isPending || isNavigating || state?.status === "booked";
-  const alert = isBusy || !state ? null : alertMessages[state.status];
+  const isWorking = isPending || isNavigating;
+  const isBusy =
+    isWorking || state?.status === "booked" || state?.status === "confirming";
+  const alert = isWorking || !state ? null : alertMessages[state.status];
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

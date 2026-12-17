@@ -3,6 +3,13 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
 import { bookings, experiences, holds, sessions } from "../db/schema.ts";
 
+export function holdAmountInPaise(hold: {
+  seats: number;
+  priceInPaise: number;
+}): number {
+  return hold.seats * hold.priceInPaise;
+}
+
 export async function findHold(
   db: NodePgDatabase<typeof schema>,
   holdId: string,

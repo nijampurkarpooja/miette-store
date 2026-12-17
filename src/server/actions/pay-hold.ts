@@ -21,6 +21,7 @@ const checkoutSchema = z.object({
 export type ConfirmPaymentState =
   | { status: "booked"; bookingId: string }
   | { status: "hold-ended" }
+  | { status: "confirming" }
   | { status: "failed" };
 
 export type PayHoldState =

@@ -7,7 +7,7 @@ import {
   type ConfirmBookingResult,
   confirmBooking,
 } from "./confirm-booking.ts";
-import { findHold } from "./find-hold.ts";
+import { findHold, holdAmountInPaise } from "./find-hold.ts";
 
 const CHECKOUT_CLOSE_MARGIN_MS = 30 * 1000;
 
@@ -53,7 +53,7 @@ export async function payForHold(
   if (hold.bookingId) return { status: "booked", bookingId: hold.bookingId };
   if (hold.expiresAt <= clock()) return { status: "hold-ended" };
 
-  const amountInPaise = hold.seats * hold.priceInPaise;
+  const amountInPaise = holdAmountInPaise(hold);
   let { orderId } = hold;
   if (!orderId) {
     if (!(await isWithinBookingLimit())) return { status: "too-many-tries" };
