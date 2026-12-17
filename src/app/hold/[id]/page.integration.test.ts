@@ -87,7 +87,7 @@ describe("HoldPage", () => {
   it("offers an ended Hold another try", async () => {
     const html = await renderHold(-1);
     expect(html).toContain("Your Hold has ended");
-    expect(html).toContain("you haven&#x27;t been charged");
+    expect(html).toContain("If you already paid, contact us.");
     expect(html).toMatch(
       /href="\/experiences\/riso-poster-night#sessions"[^>]*>Try again/,
     );

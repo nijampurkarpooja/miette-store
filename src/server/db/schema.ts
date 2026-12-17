@@ -64,6 +64,7 @@ export const holds = pgTable(
     name: text().notNull(),
     email: text().notNull(),
     phone: text(),
+    orderId: text().unique("holds_order_id_unique"),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

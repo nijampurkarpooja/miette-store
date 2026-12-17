@@ -85,7 +85,8 @@ export default async function HoldPage({ params }: PageProps<"/hold/[id]">) {
             >
               <p className="flex items-start gap-step-sm font-medium text-body-md">
                 <NoticeIcon />
-                This Hold is no longer active, and you haven't been charged.
+                This Hold is no longer active, so nothing was booked. If you
+                already paid, contact us.
               </p>
               <Link
                 href={bookingHref}

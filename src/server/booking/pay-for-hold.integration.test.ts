@@ -16,6 +16,7 @@ import type { PaymentGateway } from "../payments/gateway.ts";
 import { pretendGateway } from "../payments/pretend-gateway.ts";
 import { seatsLeft } from "./availability.ts";
 import { createBookingReference } from "./booking-reference.ts";
+import { confirmCheckout } from "./confirm-checkout.ts";
 import { endHold } from "./end-hold.ts";
 import { findBooking } from "./find-booking.ts";
 import { lockSessionOfHold } from "./lock-session.ts";
@@ -79,7 +80,31 @@ async function placedHold(sessionId: string, seats: number, email?: string) {
 const withinLimit = async () => true;
 
 function pay(holdId: string, at = NOW, gateway = pretendGateway) {
-  return payForHold(db, gateway, holdId, () => at, withinLimit);
+  return payForHold(db, gateway, holdId, () => at, withinLimit, withinLimit);
+}
+
+const unpaid: PaymentGateway = {
+  ...pretendGateway,
+  isPaid: async () => false,
+  isCheckoutSignature: (orderId, paymentId, signature) =>
+    signature === `${orderId}|${paymentId}`,
+};
+
+async function orderOf(holdId: string, gateway = unpaid, at = NOW) {
+  const result = await pay(holdId, at, gateway);
+  if (result.status !== "pay") throw new Error(result.status);
+  return result;
+}
+
+const paid: PaymentGateway = { ...unpaid, isPaid: async () => true };
+
+function checkout(holdId: string, signature: string, at = NOW, gateway = paid) {
+  return confirmCheckout(
+    db,
+    gateway,
+    { holdId, paymentId: "pay_1", signature },
+    () => at,
+  );
 }
 
 async function waitForLockWaiters(waiters: number) {
@@ -225,7 +250,16 @@ describe("payForHold", () => {
     const results = await whileSessionIsLocked(
       sessionId,
       1,
-      () => [payForHold(db, pretendGateway, holdId, () => now, withinLimit)],
+      () => [
+        payForHold(
+          db,
+          pretendGateway,
+          holdId,
+          () => now,
+          withinLimit,
+          withinLimit,
+        ),
+      ],
       () => {
         now = EXPIRY;
       },
@@ -238,12 +272,8 @@ describe("payForHold", () => {
   it("keeps the Hold and stores nothing when the payment fails", async () => {
     const sessionId = await insertSession();
     const holdId = await placedHold(sessionId, 3);
-    const declining: PaymentGateway = {
-      ...pretendGateway,
-      isPaid: async () => false,
-    };
 
-    expect(await pay(holdId, NOW, declining)).toEqual({ status: "not-paid" });
+    expect(await pay(holdId, NOW, unpaid)).toMatchObject({ status: "pay" });
     expect(await db.$count(bookings)).toBe(0);
     expect(await db.$count(payments)).toBe(0);
     expect(await seatsLeft(db, sessionId, NOW)).toBe(5);
@@ -260,6 +290,7 @@ describe("payForHold", () => {
       holdId,
       () => NOW,
       async () => false,
+      withinLimit,
     );
 
     expect(result).toEqual({ status: "too-many-tries" });
@@ -290,6 +321,88 @@ describe("payForHold", () => {
       "MIE-22222",
       "MIE-33333",
     ]);
+  });
+});
+
+describe("paying through Checkout", () => {
+  it("keeps one order per Hold, with the time left to pay it", async () => {
+    const holdId = await placedHold(await insertSession(), 2);
+    const createOrder = vi.fn(unpaid.createOrder);
+    const gateway = { ...unpaid, createOrder };
+
+    const first = await orderOf(holdId, gateway);
+    const second = await orderOf(
+      holdId,
+      gateway,
+      new Date(EXPIRY.getTime() - 90_500),
+    );
+
+    expect(first).toMatchObject({ amountInPaise: 240000, secondsLeft: 570 });
+    expect(second).toMatchObject({ orderId: first.orderId, secondsLeft: 60 });
+    expect(createOrder).toHaveBeenCalledOnce();
+  });
+
+  it("gives 10 tries at once the same order", async () => {
+    const holdId = await placedHold(await insertSession(), 1);
+
+    const orders = await Promise.all(
+      Array.from({ length: ATTEMPTS }, () => orderOf(holdId)),
+    );
+
+    expect(new Set(orders.map(({ orderId }) => orderId)).size).toBe(1);
+  });
+
+  it("books on a signature for the Hold's own order, once", async () => {
+    const holdId = await placedHold(await insertSession(), 1);
+    const { orderId } = await orderOf(holdId);
+
+    const first = await checkout(holdId, `${orderId}|pay_1`);
+    const second = await checkout(holdId, `${orderId}|pay_1`, EXPIRY);
+
+    expect(first).toMatchObject({ status: "booked" });
+    expect(second).toEqual(first);
+    expect(await db.$count(payments)).toBe(1);
+  });
+
+  it("stores nothing for a wrong signature or a Hold with no order", async () => {
+    const sessionId = await insertSession();
+    const ordered = await placedHold(sessionId, 1);
+    const unordered = await placedHold(sessionId, 1);
+    await orderOf(ordered);
+
+    for (const holdId of [ordered, unordered]) {
+      expect(await checkout(holdId, "order_other|pay_1")).toEqual({
+        status: "not-paid",
+      });
+    }
+    expect(await db.$count(payments)).toBe(0);
+  });
+
+  it("books nothing for a signed payment Razorpay hasn't taken", async () => {
+    const holdId = await placedHold(await insertSession(), 1);
+    const { orderId } = await orderOf(holdId);
+
+    expect(await checkout(holdId, `${orderId}|pay_1`, NOW, unpaid)).toEqual({
+      status: "confirming",
+    });
+    expect(await db.$count(payments)).toBe(0);
+  });
+
+  it("opens no Checkout in the last 30 seconds of a Hold", async () => {
+    const holdId = await placedHold(await insertSession(), 1);
+
+    expect(
+      await pay(holdId, new Date(EXPIRY.getTime() - 30_000), unpaid),
+    ).toEqual({ status: "hold-ending" });
+  });
+
+  it("books a Hold whose order was paid but never confirmed", async () => {
+    const holdId = await placedHold(await insertSession(), 1);
+    const { orderId } = await orderOf(holdId);
+
+    expect(await pay(holdId)).toMatchObject({ status: "booked" });
+    const [stored] = await db.select().from(payments);
+    expect(stored.orderId).toBe(orderId);
   });
 });
 

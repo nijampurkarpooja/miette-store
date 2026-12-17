@@ -71,6 +71,7 @@ async function book() {
     hold.holdId,
     () => new Date(),
     async () => true,
+    async () => true,
   );
   if (result.status !== "booked") throw new Error(result.status);
   return { holdId: hold.holdId, bookingId: result.bookingId };

@@ -124,3 +124,18 @@ test("unknown route returns 404 inside the site frame", async ({ page }) => {
     page.getByRole("link", { name: "Back to homepage" }),
   ).toHaveAttribute("href", "/");
 });
+
+test("pages carry security headers that allow Razorpay Checkout", async ({
+  request,
+}) => {
+  const headers = (await request.get("/")).headers();
+
+  expect(headers["x-powered-by"]).toBeUndefined();
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["strict-transport-security"]).toContain("max-age=");
+  const policy = headers["content-security-policy"];
+  expect(policy).toContain("frame-src https://api.razorpay.com");
+  expect(policy).toMatch(/script-src [^;]*https:\/\/checkout\.razorpay\.com/);
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect(policy).not.toContain("unsafe-eval");
+});
