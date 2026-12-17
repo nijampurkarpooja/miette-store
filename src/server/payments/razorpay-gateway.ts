@@ -17,7 +17,18 @@ export function razorpayGateway(
     checkoutKeyId: keyId,
     async createOrder(amountInPaise) {
       const order = await razorpay.orders
-        .create({ amount: amountInPaise, currency: "INR" })
+        .create({
+          amount: amountInPaise,
+          currency: "INR",
+          payment: {
+            capture: "automatic",
+            capture_options: {
+              automatic_expiry_period: 12,
+              manual_expiry_period: 12,
+              refund_speed: "normal",
+            },
+          },
+        })
         .catch(failed);
       return { orderId: order.id };
     },

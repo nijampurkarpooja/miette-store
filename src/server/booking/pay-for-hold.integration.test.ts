@@ -80,7 +80,7 @@ async function placedHold(sessionId: string, seats: number, email?: string) {
 const withinLimit = async () => true;
 
 function pay(holdId: string, at = NOW, gateway = pretendGateway) {
-  return payForHold(db, gateway, holdId, () => at, withinLimit);
+  return payForHold(db, gateway, holdId, () => at, withinLimit, withinLimit);
 }
 
 const unpaid: PaymentGateway = {
@@ -250,7 +250,16 @@ describe("payForHold", () => {
     const results = await whileSessionIsLocked(
       sessionId,
       1,
-      () => [payForHold(db, pretendGateway, holdId, () => now, withinLimit)],
+      () => [
+        payForHold(
+          db,
+          pretendGateway,
+          holdId,
+          () => now,
+          withinLimit,
+          withinLimit,
+        ),
+      ],
       () => {
         now = EXPIRY;
       },
@@ -281,6 +290,7 @@ describe("payForHold", () => {
       holdId,
       () => NOW,
       async () => false,
+      withinLimit,
     );
 
     expect(result).toEqual({ status: "too-many-tries" });

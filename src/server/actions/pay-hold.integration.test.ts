@@ -11,6 +11,7 @@ import {
   rateLimits,
   sessions,
 } from "../db/schema.ts";
+import { isWithinHourlyLimit } from "../rate-limit.ts";
 
 const HOUR = 60 * 60 * 1000;
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -98,13 +99,19 @@ it("refuses a malformed payment without reading the database", async () => {
   expect(getDb).not.toHaveBeenCalled();
 });
 
-it("stops the 31st payment check from one IP in an hour", async () => {
-  const holdId = "00000000-0000-4000-8000-000000000000";
-  for (let check = 0; check < 30; check++) {
-    expect(await payHold(holdId)).toEqual({ status: "hold-ended" });
+it("stops payment checks after 30 from one IP, but still shows a Booking", async () => {
+  const [first, ...others] = await placeHolds(2);
+  const booked = await payHold(first);
+  for (let check = 1; check < 30; check++) {
+    await isWithinHourlyLimit(
+      db,
+      { form: "pay-check", by: "ip", value: ip, limit: 30 },
+      new Date(),
+    );
   }
 
-  expect(await payHold(holdId)).toEqual({ status: "too-many-tries" });
+  expect(await payHold(others[0])).toEqual({ status: "too-many-tries" });
+  expect(await payHold(first)).toEqual(booked);
 });
 
 it("stops the 6th Booking in an hour from one IP, but not from another", async () => {

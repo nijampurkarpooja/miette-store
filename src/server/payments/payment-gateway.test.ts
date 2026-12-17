@@ -18,10 +18,13 @@ describe("paymentGateway", () => {
     expect(paymentGateway()).toBe(pretendGateway);
   });
 
-  it("ignores the request for it on a hosted database", () => {
+  it.each([
+    "postgres://u:p@db.example.com/miette",
+    "postgres://u:p@localhost/miette?host=db.example.com",
+  ])("ignores the request for it on %s", (databaseUrl) => {
     useKeys("", "");
     vi.stubEnv("PAYMENT_GATEWAY", "pretend");
-    vi.stubEnv("DATABASE_URL", "postgres://u:p@db.example.com/miette");
+    vi.stubEnv("DATABASE_URL", databaseUrl);
     expect(paymentGateway).toThrow("Razorpay test keys are not set");
   });
 

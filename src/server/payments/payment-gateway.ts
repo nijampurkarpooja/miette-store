@@ -6,7 +6,11 @@ const LOCAL_DATABASE_HOSTS = ["localhost", "127.0.0.1"];
 
 function usesLocalDatabase(): boolean {
   const url = URL.parse(process.env.DATABASE_URL ?? "");
-  return LOCAL_DATABASE_HOSTS.includes(url?.hostname ?? "");
+  return (
+    url !== null &&
+    url.search === "" &&
+    LOCAL_DATABASE_HOSTS.includes(url.hostname)
+  );
 }
 
 export function paymentGateway(): PaymentGateway {

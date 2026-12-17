@@ -36,6 +36,7 @@ export async function payForHold(
   holdId: string,
   clock: () => Date,
   isWithinBookingLimit: () => Promise<boolean>,
+  isWithinPayCheckLimit: () => Promise<boolean>,
 ): Promise<
   | ConfirmBookingResult
   | { status: "too-many-tries" }
@@ -59,6 +60,7 @@ export async function payForHold(
     const order = await gateway.createOrder(amountInPaise);
     orderId = await claimOrder(db, holdId, order.orderId);
   }
+  if (!(await isWithinPayCheckLimit())) return { status: "too-many-tries" };
   if (await gateway.isPaid(orderId)) {
     return confirmBooking(db, { holdId, orderId, amountInPaise }, clock);
   }
