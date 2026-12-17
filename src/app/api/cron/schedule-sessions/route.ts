@@ -1,3 +1,4 @@
+import { deleteAbandonedHolds } from "../../../../server/booking/delete-abandoned-holds.ts";
 import { adjustOfflineSeats } from "../../../../server/booking/offline-seats.ts";
 import {
   scheduleUpcomingSessions,
@@ -5,6 +6,7 @@ import {
 } from "../../../../server/booking/schedule-sessions.ts";
 import { isAuthorizedCron } from "../../../../server/cron/authorize.ts";
 import { getDb } from "../../../../server/db/index.ts";
+import { deletePastRateLimits } from "../../../../server/rate-limit.ts";
 
 export async function GET(request: Request) {
   if (
@@ -18,6 +20,8 @@ export async function GET(request: Request) {
   }
   try {
     const db = getDb();
+    await deleteAbandonedHolds(db, new Date());
+    await deletePastRateLimits(db, new Date());
     await syncExperiences(db);
     const created = await scheduleUpcomingSessions(db, new Date(), Math.random);
     await adjustOfflineSeats(db, new Date(), Math.random);

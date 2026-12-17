@@ -4,6 +4,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -50,4 +51,61 @@ export const sessions = pgTable(
       sql`${table.offlineSeats} between 0 and ${table.seats}`,
     ),
   ],
+);
+
+export const holds = pgTable(
+  "holds",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    sessionId: uuid()
+      .notNull()
+      .references(() => sessions.id),
+    seats: integer().notNull(),
+    name: text().notNull(),
+    email: text().notNull(),
+    phone: text(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("holds_session_id_idx").on(table.sessionId),
+    check("holds_seats_between_1_and_4", sql`${table.seats} between 1 and 4`),
+  ],
+);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: text().notNull().unique("payments_order_id_unique"),
+    amountInPaise: integer().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("payments_amount_positive", sql`${table.amountInPaise} > 0`),
+  ],
+);
+
+export const bookings = pgTable("bookings", {
+  id: uuid().primaryKey().defaultRandom(),
+  holdId: uuid()
+    .notNull()
+    .unique("bookings_hold_id_unique")
+    .references(() => holds.id),
+  paymentId: uuid()
+    .notNull()
+    .unique("bookings_payment_id_unique")
+    .references(() => payments.id),
+  reference: text().notNull().unique("bookings_reference_unique"),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    windowStart: timestamp({ withTimezone: true }).notNull(),
+    key: text().notNull(),
+    attempts: integer().notNull().default(1),
+  },
+  (table) => [primaryKey({ columns: [table.windowStart, table.key] })],
 );

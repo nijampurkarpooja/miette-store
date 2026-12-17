@@ -4,6 +4,7 @@ import type { SessionStatus } from "../../lib/session-schema.ts";
 import type * as schema from "../db/schema.ts";
 import { experiences, sessions } from "../db/schema.ts";
 import { seatsAvailable, sessionStatus } from "./availability.ts";
+import { takenSeatsBySession } from "./taken-seats.ts";
 
 const MAX_UPCOMING_SESSIONS = 24;
 
@@ -42,9 +43,19 @@ export async function listUpcomingSessions(
     )
     .orderBy(asc(sessions.startsAt))
     .limit(MAX_UPCOMING_SESSIONS);
+  const taken = await takenSeatsBySession(
+    db,
+    rows.map((row) => row.id),
+    now,
+  );
   return rows.map(({ seats, offlineSeats, ...row }) => {
     const seatsLeft = seatsAvailable(
-      { startsAt: row.startsAt, seats, offlineSeats },
+      {
+        startsAt: row.startsAt,
+        seats,
+        offlineSeats,
+        takenSeats: taken.get(row.id) ?? 0,
+      },
       now,
     );
     return {

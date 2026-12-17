@@ -59,7 +59,9 @@ test("an Experience page tells its story in three steps", async ({ page }) => {
     }),
   ).toBeVisible();
   await expect(main).toContainText("Nobody needs to draw well here.");
-  await expect(main.getByRole("heading", { level: 3 })).toHaveText([
+  await expect(
+    main.locator("ol").getByRole("heading", { level: 3 }),
+  ).toHaveText([
     "Find your shapes",
     "One ink, then another",
     "Carry your posters home",
