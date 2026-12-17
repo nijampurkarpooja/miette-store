@@ -10,6 +10,7 @@ export async function findHold(
   const [hold] = await db
     .select({
       seats: holds.seats,
+      orderId: holds.orderId,
       expiresAt: holds.expiresAt,
       startsAt: sessions.startsAt,
       endsAt: sessions.endsAt,

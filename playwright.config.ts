@@ -16,6 +16,7 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       CRON_SECRET: "e2e-cron-secret",
+      PAYMENT_GATEWAY: "pretend",
       E2E_DATABASE_URL: testDatabaseUrl("miette_e2e"),
     },
     timeout: 180_000,

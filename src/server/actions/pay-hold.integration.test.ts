@@ -23,7 +23,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": ip }),
 }));
 
-const { payHold } = await import("./pay-hold.ts");
+const { confirmHoldPayment, payHold } = await import("./pay-hold.ts");
 
 async function clearTables() {
   await db.delete(bookings);
@@ -69,6 +69,7 @@ beforeEach(async () => {
     now: new Date("2026-06-01T10:15:00.000Z"),
     toFake: ["Date"],
   });
+  vi.stubEnv("PAYMENT_GATEWAY", "pretend");
   ip = "203.0.113.7";
   await clearTables();
   await syncExperiences(db);
@@ -77,6 +78,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   await clearTables();
 });
@@ -86,6 +88,23 @@ afterAll(() => pool.end());
 it("refuses an id that isn't a Hold id without reading the database", async () => {
   expect(await payHold("not-an-id")).toEqual({ status: "failed" });
   expect(getDb).not.toHaveBeenCalled();
+});
+
+it("refuses a malformed payment without reading the database", async () => {
+  const holdId = "00000000-0000-4000-8000-000000000000";
+  expect(await confirmHoldPayment(holdId, "pay_1", "nope")).toEqual({
+    status: "failed",
+  });
+  expect(getDb).not.toHaveBeenCalled();
+});
+
+it("stops the 31st payment check from one IP in an hour", async () => {
+  const holdId = "00000000-0000-4000-8000-000000000000";
+  for (let check = 0; check < 30; check++) {
+    expect(await payHold(holdId)).toEqual({ status: "hold-ended" });
+  }
+
+  expect(await payHold(holdId)).toEqual({ status: "too-many-tries" });
 });
 
 it("stops the 6th Booking in an hour from one IP, but not from another", async () => {
