@@ -125,3 +125,20 @@ export async function listScheduledExperienceIds(
     everScheduled: rows.map((row) => row.id),
   };
 }
+
+export async function isExperienceReachable(
+  getDb: () => NodePgDatabase<typeof schema>,
+  experienceId: string,
+  now: Date,
+): Promise<boolean> {
+  try {
+    const { inRotation } = await listScheduledExperienceIds(getDb(), now);
+    return inRotation.includes(experienceId);
+  } catch (error) {
+    console.error(
+      "Rotation check failed:",
+      error instanceof Error ? error.message : error,
+    );
+    return true;
+  }
+}
