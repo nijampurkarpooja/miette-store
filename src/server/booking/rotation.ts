@@ -8,7 +8,13 @@ import { planSessionStarts, SESSION_DURATION_MS } from "./rotation-slots.ts";
 export const UPCOMING_SESSION_COUNT = 5;
 export const SEATS_PER_SESSION = 12;
 const PARKED_POSITION_OFFSET = 1_000_000;
-export const SCHEDULER_LOCK_KEY = 5_000_001;
+const ROTATION_LOCK_KEY = 5_000_001;
+
+export async function lockRotation(
+  tx: Pick<NodePgDatabase<typeof schema>, "execute">,
+): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(${ROTATION_LOCK_KEY})`);
+}
 
 export async function syncExperiences(
   db: NodePgDatabase<typeof schema>,
@@ -49,7 +55,7 @@ export async function scheduleUpcomingSessions(
   random: () => number,
 ): Promise<number> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(${SCHEDULER_LOCK_KEY})`);
+    await lockRotation(tx);
 
     const [{ upcoming }] = await tx
       .select({ upcoming: sql<number>`count(*)::int` })
@@ -101,4 +107,38 @@ export async function scheduleUpcomingSessions(
     );
     return starts.length;
   });
+}
+
+export async function listScheduledExperienceIds(
+  db: NodePgDatabase<typeof schema>,
+  now: Date,
+): Promise<{ inRotation: string[]; everScheduled: string[] }> {
+  const rows = await db
+    .select({
+      id: sessions.experienceId,
+      upcoming: sql<boolean>`bool_or(${sessions.startsAt} > ${now})`,
+    })
+    .from(sessions)
+    .groupBy(sessions.experienceId);
+  return {
+    inRotation: rows.filter((row) => row.upcoming).map((row) => row.id),
+    everScheduled: rows.map((row) => row.id),
+  };
+}
+
+export async function isExperienceReachable(
+  getDb: () => NodePgDatabase<typeof schema>,
+  experienceId: string,
+  now: Date,
+): Promise<boolean> {
+  try {
+    const { inRotation } = await listScheduledExperienceIds(getDb(), now);
+    return inRotation.includes(experienceId);
+  } catch (error) {
+    console.error(
+      "Rotation check failed:",
+      error instanceof Error ? error.message : error,
+    );
+    return true;
+  }
 }

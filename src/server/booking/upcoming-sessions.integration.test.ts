@@ -2,12 +2,9 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "../db/schema.ts";
-import { experiences as experiencesTable, sessions } from "../db/schema.ts";
-import { syncExperiences } from "./schedule-sessions.ts";
-import {
-  listScheduledExperienceIds,
-  listUpcomingSessions,
-} from "./upcoming-sessions.ts";
+import { sessions } from "../db/schema.ts";
+import { syncExperiences } from "./rotation.ts";
+import { listUpcomingSessions } from "./upcoming-sessions.ts";
 
 const NOW = new Date("2026-06-01T10:00:00.000Z");
 const HOUR = 60 * 60 * 1000;
@@ -85,21 +82,5 @@ describe("listUpcomingSessions", () => {
       "exp_riso_poster",
     ]);
     expect(await listUpcomingSessions(db, NOW, "exp_none")).toEqual([]);
-  });
-});
-
-describe("listScheduledExperienceIds", () => {
-  it("separates Experiences in the Rotation from ones only ever scheduled", async () => {
-    const rows = await db.select().from(experiencesTable);
-    const [first, second, third] = rows;
-    await insertSession(first.id, at(-7));
-    await insertSession(second.id, at(-7));
-    await insertSession(second.id, at(7));
-    const result = await listScheduledExperienceIds(db, NOW);
-    expect(result.inRotation).toEqual([second.id]);
-    expect([...result.everScheduled].sort()).toEqual(
-      [first.id, second.id].sort(),
-    );
-    expect(result.everScheduled).not.toContain(third.id);
   });
 });

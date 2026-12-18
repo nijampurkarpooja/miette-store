@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "../db/schema.ts";
 import { holds, sessions } from "../db/schema.ts";
 import { adjustOfflineSeats, nextOfflineSeats } from "./offline-seats.ts";
-import { syncExperiences } from "./schedule-sessions.ts";
+import { syncExperiences } from "./rotation.ts";
 
 const NOW = new Date("2026-06-01T10:00:00.000Z");
 const DAY = 24 * 60 * 60 * 1000;

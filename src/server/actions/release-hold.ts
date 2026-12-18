@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { endHold } from "../booking/end-hold.ts";
+import { endHold } from "../booking/settle-hold.ts";
 import { getDb } from "../db/index.ts";
 import { errorCode } from "../error-code.ts";
 

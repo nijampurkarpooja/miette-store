@@ -1,16 +1,26 @@
 import { asc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { experiences as contentExperiences } from "../../content/experiences.ts";
 import * as schema from "../db/schema.ts";
-import { sessions } from "../db/schema.ts";
+import { experiences as experiencesTable, sessions } from "../db/schema.ts";
 import {
+  isExperienceReachable,
+  listScheduledExperienceIds,
   SEATS_PER_SESSION,
   scheduleUpcomingSessions,
   syncExperiences,
   UPCOMING_SESSION_COUNT,
-} from "./schedule-sessions.ts";
+} from "./rotation.ts";
 
 const NOW = new Date("2026-06-01T10:00:00.000Z");
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -19,6 +29,22 @@ const db = drizzle(pool, { schema, casing: "snake_case" });
 const byRotation = [...contentExperiences].sort(
   (a, b) => a.rotationPosition - b.rotationPosition,
 );
+
+const HOUR = 60 * 60 * 1000;
+
+function at(days: number) {
+  return new Date(NOW.getTime() + days * 24 * HOUR);
+}
+
+async function insertSession(experienceId: string, startsAt: Date) {
+  await db.insert(sessions).values({
+    experienceId,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 2 * HOUR),
+    priceInPaise: 120000,
+    seats: 8,
+  });
+}
 
 async function allSessions() {
   return db.select().from(sessions).orderBy(asc(sessions.startsAt));
@@ -132,5 +158,45 @@ describe("scheduleUpcomingSessions", () => {
       );
       expect(row.priceInPaise).toBe(experience?.priceInPaise);
     }
+  });
+});
+
+describe("listScheduledExperienceIds", () => {
+  it("separates Experiences in the Rotation from ones only ever scheduled", async () => {
+    const rows = await db.select().from(experiencesTable);
+    const [first, second, third] = rows;
+    await insertSession(first.id, at(-7));
+    await insertSession(second.id, at(-7));
+    await insertSession(second.id, at(7));
+    const result = await listScheduledExperienceIds(db, NOW);
+    expect(result.inRotation).toEqual([second.id]);
+    expect([...result.everScheduled].sort()).toEqual(
+      [first.id, second.id].sort(),
+    );
+    expect(result.everScheduled).not.toContain(third.id);
+  });
+});
+
+describe("isExperienceReachable", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is true only for Experiences in the Rotation", async () => {
+    const [first, second] = await db.select().from(experiencesTable);
+    await insertSession(first.id, at(-7));
+    await insertSession(second.id, at(7));
+    expect(await isExperienceReachable(() => db, first.id, NOW)).toBe(false);
+    expect(await isExperienceReachable(() => db, second.id, NOW)).toBe(true);
+  });
+
+  it("stays reachable and logs only the message when the database fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing = () => {
+      throw new Error("DATABASE_URL is not set");
+    };
+    expect(await isExperienceReachable(failing, "exp_any", NOW)).toBe(true);
+    expect(log).toHaveBeenCalledWith(
+      "Rotation check failed:",
+      "DATABASE_URL is not set",
+    );
   });
 });

@@ -10,7 +10,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { syncExperiences } from "@/server/booking/schedule-sessions";
+import { syncExperiences } from "@/server/booking/rotation";
 import * as schema from "@/server/db/schema";
 import { holds, sessions } from "@/server/db/schema";
 

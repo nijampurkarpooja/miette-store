@@ -4,10 +4,10 @@ import {
   MAX_SEATS_PER_EMAIL,
   MAX_SEATS_PER_HOLD,
 } from "../../lib/booking-form.ts";
+import type { SessionStatus } from "../../lib/session-schema.ts";
 import type * as schema from "../db/schema.ts";
 import { holds, sessions } from "../db/schema.ts";
-import { seatsLeft } from "./availability.ts";
-import { takenSeatsBySession } from "./taken-seats.ts";
+import { seatsOf, seatsTakenByEmail } from "./seat-ledger.ts";
 
 export const HOLD_DURATION_MS = 10 * 60 * 1000;
 
@@ -21,7 +21,11 @@ export type PlaceHoldInput = {
 
 export type PlaceHoldResult =
   | { status: "placed"; holdId: string; expiresAt: Date }
-  | { status: "not-enough-seats"; seatsLeft: number }
+  | {
+      status: "not-enough-seats";
+      seatsLeft: number;
+      sessionStatus: SessionStatus;
+    }
   | { status: "seat-limit" }
   | { status: "unknown-session" };
 
@@ -36,25 +40,26 @@ export async function placeHold(
     );
   }
   return db.transaction(async (tx) => {
-    const [session] = await tx
+    await tx
       .select({ id: sessions.id })
       .from(sessions)
       .where(eq(sessions.id, sessionId))
       .for("update");
-    if (!session) return { status: "unknown-session" };
+    const current = await seatsOf(tx, sessionId, now);
+    if (!current) return { status: "unknown-session" };
 
-    const takenWithEmail = await takenSeatsBySession(
-      tx,
-      [sessionId],
-      now,
-      email,
-    );
-    if ((takenWithEmail.get(sessionId) ?? 0) + seats > MAX_SEATS_PER_EMAIL) {
+    const heldByEmail = await seatsTakenByEmail(tx, sessionId, email, now);
+    if (heldByEmail + seats > MAX_SEATS_PER_EMAIL) {
       return { status: "seat-limit" };
     }
 
-    const left = (await seatsLeft(tx, sessionId, now)) ?? 0;
-    if (seats > left) return { status: "not-enough-seats", seatsLeft: left };
+    if (seats > current.seatsLeft) {
+      return {
+        status: "not-enough-seats",
+        seatsLeft: current.seatsLeft,
+        sessionStatus: current.status,
+      };
+    }
 
     const expiresAt = new Date(now.getTime() + HOLD_DURATION_MS);
     const [hold] = await tx

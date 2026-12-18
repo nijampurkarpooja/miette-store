@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { experiences, sessions } from "../db/schema.ts";
-import { seatsLeft, sessionStatus } from "./availability.ts";
+import { seatsBySession, seatsOf, seatsTakenByEmail } from "./seat-ledger.ts";
 
 const NOW = new Date("2026-06-01T10:00:00.000Z");
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -75,46 +75,86 @@ describe("sessions table rules", () => {
   });
 });
 
-describe("seatsLeft", () => {
+describe("seatsOf", () => {
+  const TWELVE_HOURS = 12 * 60 * 60 * 1000;
+
   it("returns the capacity of a future Session", async () => {
     const id = await insertSession(new Date("2026-06-02T10:00:00.000Z"));
-    expect(await seatsLeft(db, id, NOW)).toBe(8);
+    expect(await seatsOf(db, id, NOW)).toEqual({
+      capacity: 8,
+      seatsLeft: 8,
+      status: "available",
+    });
   });
 
-  it("subtracts Offline Seats", async () => {
+  it("subtracts Offline Seats from Seats left but not from capacity", async () => {
     const some = await insertSession(new Date("2026-06-03T10:00:00.000Z"), 3);
     const all = await insertSession(new Date("2026-06-04T10:00:00.000Z"), 8);
-    expect(await seatsLeft(db, some, NOW)).toBe(5);
-    expect(await seatsLeft(db, all, NOW)).toBe(0);
+    expect(await seatsOf(db, some, NOW)).toMatchObject({
+      capacity: 8,
+      seatsLeft: 5,
+    });
+    expect(await seatsOf(db, all, NOW)).toMatchObject({
+      capacity: 8,
+      seatsLeft: 0,
+    });
   });
 
-  it("returns 0 once the Session has started, including at the start instant", async () => {
+  it("has no Seats left once the Session has started, including at the start instant", async () => {
     const id = await insertSession(NOW);
-    expect(await seatsLeft(db, id, NOW)).toBe(0);
-    expect(await seatsLeft(db, id, new Date(NOW.getTime() + 1))).toBe(0);
+    expect(await seatsOf(db, id, NOW)).toMatchObject({
+      seatsLeft: 0,
+      status: "full",
+    });
+    expect(await seatsOf(db, id, new Date(NOW.getTime() + 1))).toMatchObject({
+      seatsLeft: 0,
+      status: "full",
+    });
+  });
+
+  it("offers the waitlist only while the start is more than 12 hours away", async () => {
+    const waitlist = await insertSession(
+      new Date(NOW.getTime() + TWELVE_HOURS + 1),
+      8,
+    );
+    const full = await insertSession(new Date(NOW.getTime() + TWELVE_HOURS), 8);
+    expect((await seatsOf(db, waitlist, NOW))?.status).toBe("waitlist");
+    expect((await seatsOf(db, full, NOW))?.status).toBe("full");
+  });
+
+  it("stays available while any Seat is left, however close the start", async () => {
+    const id = await insertSession(new Date(NOW.getTime() + 1000), 7);
+    expect((await seatsOf(db, id, NOW))?.status).toBe("available");
   });
 
   it("returns null for an unknown Session", async () => {
     expect(
-      await seatsLeft(db, "00000000-0000-4000-8000-000000000000", NOW),
+      await seatsOf(db, "00000000-0000-4000-8000-000000000000", NOW),
     ).toBeNull();
   });
 });
 
-describe("sessionStatus", () => {
-  const startingIn = (ms: number, seats: number) =>
-    sessionStatus(
-      { startsAt: new Date(NOW.getTime() + ms), seatsLeft: seats },
-      NOW,
-    );
-  const TWELVE_HOURS = 12 * 60 * 60 * 1000;
+describe("seatsBySession", () => {
+  it("answers for several Sessions at once and skips unknown ones", async () => {
+    const one = await insertSession(new Date("2026-06-05T10:00:00.000Z"), 2);
+    const two = await insertSession(new Date("2026-06-06T10:00:00.000Z"), 8);
+    const unknown = "00000000-0000-4000-8000-000000000000";
 
-  it("is available while any Seat is left, however close the start", () => {
-    expect(startingIn(1000, 1)).toBe("available");
+    const seats = await seatsBySession(db, [one, two, unknown], NOW);
+
+    expect(seats.get(one)?.seatsLeft).toBe(6);
+    expect(seats.get(two)?.status).toBe("waitlist");
+    expect(seats.has(unknown)).toBe(false);
   });
 
-  it("offers the waitlist only while the start is more than 12 hours away", () => {
-    expect(startingIn(TWELVE_HOURS + 1, 0)).toBe("waitlist");
-    expect(startingIn(TWELVE_HOURS, 0)).toBe("full");
+  it("returns nothing for no Sessions", async () => {
+    expect(await seatsBySession(db, [], NOW)).toEqual(new Map());
+  });
+});
+
+describe("seatsTakenByEmail", () => {
+  it("is 0 for an email with no Holds", async () => {
+    const id = await insertSession(new Date("2026-06-07T10:00:00.000Z"));
+    expect(await seatsTakenByEmail(db, id, "nobody@example.com", NOW)).toBe(0);
   });
 });

@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { confirmCheckout } from "../../../../server/booking/confirm-checkout.ts";
 import { payForHold } from "../../../../server/booking/pay-for-hold.ts";
 import { placeHold } from "../../../../server/booking/place-hold.ts";
-import { syncExperiences } from "../../../../server/booking/schedule-sessions.ts";
+import { syncExperiences } from "../../../../server/booking/rotation.ts";
 import * as schema from "../../../../server/db/schema.ts";
 import {
   bookings,
@@ -50,14 +50,11 @@ async function orderedHold() {
     new Date(),
   );
   if (hold.status !== "placed") throw new Error(hold.status);
-  const result = await payForHold(
-    db,
-    unpaid,
-    hold.holdId,
-    () => new Date(),
-    async () => true,
-    async () => true,
-  );
+  const result = await payForHold(db, unpaid, hold.holdId, {
+    clock: () => new Date(),
+    isWithinBookingLimit: async () => true,
+    isWithinPayCheckLimit: async () => true,
+  });
   if (result.status !== "pay") throw new Error(result.status);
   return { holdId: hold.holdId, orderId: result.orderId };
 }

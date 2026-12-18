@@ -5,9 +5,9 @@ import { Pool } from "pg";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "../db/schema.ts";
 import { holds, sessions } from "../db/schema.ts";
-import { seatsLeft } from "./availability.ts";
 import { HOLD_DURATION_MS, placeHold } from "./place-hold.ts";
-import { syncExperiences } from "./schedule-sessions.ts";
+import { syncExperiences } from "./rotation.ts";
+import { seatsOf } from "./seat-ledger.ts";
 import { listUpcomingSessions } from "./upcoming-sessions.ts";
 
 const NOW = new Date("2026-06-01T10:00:00.000Z");
@@ -99,7 +99,7 @@ describe("placeHold", () => {
       phone: null,
       expiresAt: new Date(NOW.getTime() + 10 * 60 * 1000),
     });
-    expect(await seatsLeft(db, sessionId, NOW)).toBe(5);
+    expect((await seatsOf(db, sessionId, NOW))?.seatsLeft).toBe(5);
   });
 
   it("refuses more Seats than are left, says how many remain and stores nothing", async () => {
@@ -109,14 +109,22 @@ describe("placeHold", () => {
 
     const result = await placeHold(db, guest(sessionId, 2), NOW);
 
-    expect(result).toEqual({ status: "not-enough-seats", seatsLeft: 1 });
+    expect(result).toEqual({
+      status: "not-enough-seats",
+      seatsLeft: 1,
+      sessionStatus: "available",
+    });
     expect(await db.select().from(holds)).toHaveLength(2);
   });
 
   it("refuses a Session that has started with 0 Seats left", async () => {
     const sessionId = await insertSession(0);
     const result = await placeHold(db, guest(sessionId, 1), NOW);
-    expect(result).toEqual({ status: "not-enough-seats", seatsLeft: 0 });
+    expect(result).toEqual({
+      status: "not-enough-seats",
+      seatsLeft: 0,
+      sessionStatus: "full",
+    });
     expect(await db.select().from(holds)).toHaveLength(0);
   });
 
@@ -152,8 +160,10 @@ describe("placeHold", () => {
     await placeHold(db, guest(sessionId, 4), NOW);
     const expiry = NOW.getTime() + HOLD_DURATION_MS;
 
-    expect(await seatsLeft(db, sessionId, new Date(expiry - 1))).toBe(4);
-    expect(await seatsLeft(db, sessionId, new Date(expiry))).toBe(8);
+    expect(
+      (await seatsOf(db, sessionId, new Date(expiry - 1)))?.seatsLeft,
+    ).toBe(4);
+    expect((await seatsOf(db, sessionId, new Date(expiry)))?.seatsLeft).toBe(8);
   });
 
   it("never oversells when many Guests hold the last Seats at once", async () => {
@@ -180,6 +190,7 @@ describe("placeHold", () => {
       Array(CONCURRENT_GUESTS - 2).fill({
         status: "not-enough-seats",
         seatsLeft: 0,
+        sessionStatus: "waitlist",
       }),
     );
     expect(await db.select().from(holds)).toHaveLength(2);

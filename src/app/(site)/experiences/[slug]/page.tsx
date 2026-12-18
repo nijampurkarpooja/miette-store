@@ -8,7 +8,7 @@ import { experiences } from "@/content/experiences";
 import { hostById } from "@/content/hosts";
 import { formatPrice } from "@/lib/money";
 import { store } from "@/lib/site";
-import { listScheduledExperienceIds } from "@/server/booking/upcoming-sessions";
+import { listScheduledExperienceIds } from "@/server/booking/rotation";
 import { getDb } from "@/server/db";
 
 export const instant = false;

@@ -20,7 +20,11 @@ import {
   MAX_SEATS_PER_HOLD,
 } from "@/lib/booking-form";
 import { formatPrice } from "@/lib/money";
-import { type SessionSummary, seatsLabel } from "@/lib/session-schema";
+import {
+  type SessionStatus,
+  type SessionSummary,
+  seatsLabel,
+} from "@/lib/session-schema";
 import { formatSessionDate, formatSessionTimes } from "@/lib/session-time";
 import { holdSeats } from "@/server/actions/hold-seats";
 
@@ -85,7 +89,11 @@ export function BookingForm({
 }: {
   title: string;
   sessions: SessionSummary[];
-  onSeatsLeft: (sessionId: string, seatsLeft: number) => void;
+  onSeatsLeft: (
+    sessionId: string,
+    seatsLeft: number,
+    status: SessionStatus,
+  ) => void;
 }) {
   const id = useId();
   const router = useRouter();
@@ -102,7 +110,9 @@ export function BookingForm({
         startNavigation(() => router.push(`/hold/${result.holdId}`));
       }
       if (result.status === "not-enough-seats") {
-        startTransition(() => onSeatsLeft(result.sessionId, result.seatsLeft));
+        startTransition(() =>
+          onSeatsLeft(result.sessionId, result.seatsLeft, result.sessionStatus),
+        );
       }
       return result;
     },

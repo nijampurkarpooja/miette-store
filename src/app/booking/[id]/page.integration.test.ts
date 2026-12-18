@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { payForHold } from "@/server/booking/pay-for-hold";
 import { placeHold } from "@/server/booking/place-hold";
-import { syncExperiences } from "@/server/booking/schedule-sessions";
+import { syncExperiences } from "@/server/booking/rotation";
 import * as schema from "@/server/db/schema";
 import { bookings, holds, payments, sessions } from "@/server/db/schema";
 import { pretendGateway } from "@/server/payments/pretend-gateway";
@@ -65,14 +65,11 @@ async function book() {
     new Date(),
   );
   if (hold.status !== "placed") throw new Error(hold.status);
-  const result = await payForHold(
-    db,
-    pretendGateway,
-    hold.holdId,
-    () => new Date(),
-    async () => true,
-    async () => true,
-  );
+  const result = await payForHold(db, pretendGateway, hold.holdId, {
+    clock: () => new Date(),
+    isWithinBookingLimit: async () => true,
+    isWithinPayCheckLimit: async () => true,
+  });
   if (result.status !== "booked") throw new Error(result.status);
   return { holdId: hold.holdId, bookingId: result.bookingId };
 }

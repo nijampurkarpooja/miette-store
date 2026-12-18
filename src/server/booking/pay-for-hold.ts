@@ -3,11 +3,9 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
 import { holds } from "../db/schema.ts";
 import type { PaymentGateway } from "../payments/gateway.ts";
-import {
-  type ConfirmBookingResult,
-  confirmBooking,
-} from "./confirm-booking.ts";
 import { findHold, holdAmountInPaise } from "./find-hold.ts";
+import { holdStatus } from "./seat-ledger.ts";
+import { type ConfirmBookingResult, confirmBooking } from "./settle-hold.ts";
 
 const CHECKOUT_CLOSE_MARGIN_MS = 30 * 1000;
 
@@ -30,13 +28,17 @@ async function claimOrder(
   return hold.orderId;
 }
 
+export type PayRules = {
+  clock: () => Date;
+  isWithinBookingLimit: () => Promise<boolean>;
+  isWithinPayCheckLimit: () => Promise<boolean>;
+};
+
 export async function payForHold(
   db: NodePgDatabase<typeof schema>,
   gateway: PaymentGateway,
   holdId: string,
-  clock: () => Date,
-  isWithinBookingLimit: () => Promise<boolean>,
-  isWithinPayCheckLimit: () => Promise<boolean>,
+  { clock, isWithinBookingLimit, isWithinPayCheckLimit }: PayRules,
 ): Promise<
   | ConfirmBookingResult
   | { status: "too-many-tries" }
@@ -51,7 +53,7 @@ export async function payForHold(
   const hold = await findHold(db, holdId);
   if (!hold) return { status: "hold-ended" };
   if (hold.bookingId) return { status: "booked", bookingId: hold.bookingId };
-  if (hold.expiresAt <= clock()) return { status: "hold-ended" };
+  if (holdStatus(hold, clock()) === "ended") return { status: "hold-ended" };
 
   const amountInPaise = holdAmountInPaise(hold);
   let { orderId } = hold;

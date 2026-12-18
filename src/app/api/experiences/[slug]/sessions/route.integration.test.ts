@@ -9,7 +9,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { syncExperiences } from "../../../../../server/booking/schedule-sessions.ts";
+import { syncExperiences } from "../../../../../server/booking/rotation.ts";
 import * as schema from "../../../../../server/db/schema.ts";
 import { sessions } from "../../../../../server/db/schema.ts";
 
