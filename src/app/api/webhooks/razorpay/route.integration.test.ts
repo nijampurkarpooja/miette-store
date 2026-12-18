@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { confirmCheckout } from "../../../../server/booking/confirm-checkout.ts";
 import { payForHold } from "../../../../server/booking/pay-for-hold.ts";
 import { placeHold } from "../../../../server/booking/place-hold.ts";
-import { syncExperiences } from "../../../../server/booking/schedule-sessions.ts";
+import { syncExperiences } from "../../../../server/booking/rotation.ts";
 import * as schema from "../../../../server/db/schema.ts";
 import {
   bookings,

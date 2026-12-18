@@ -1,8 +1,8 @@
-import { asc, eq, gt, sql } from "drizzle-orm";
+import { asc, eq, gt } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
 import { sessions } from "../db/schema.ts";
-import { SCHEDULER_LOCK_KEY } from "./schedule-sessions.ts";
+import { lockRotation } from "./rotation.ts";
 import { seatsBySession } from "./seat-ledger.ts";
 
 const SOLD_OUT_CHANCE = 0.25;
@@ -39,7 +39,7 @@ export async function adjustOfflineSeats(
   random: () => number,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(${SCHEDULER_LOCK_KEY})`);
+    await lockRotation(tx);
 
     const upcoming = await tx
       .select({ id: sessions.id, offlineSeats: sessions.offlineSeats })

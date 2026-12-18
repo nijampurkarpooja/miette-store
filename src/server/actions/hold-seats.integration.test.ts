@@ -10,7 +10,7 @@ import {
   vi,
 } from "vitest";
 import { findHold } from "../booking/find-hold.ts";
-import { syncExperiences } from "../booking/schedule-sessions.ts";
+import { syncExperiences } from "../booking/rotation.ts";
 import * as schema from "../db/schema.ts";
 import {
   bookings,

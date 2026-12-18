@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "../db/schema.ts";
 import { holds, sessions } from "../db/schema.ts";
 import { HOLD_DURATION_MS, placeHold } from "./place-hold.ts";
-import { syncExperiences } from "./schedule-sessions.ts";
+import { syncExperiences } from "./rotation.ts";
 import { seatsOf } from "./seat-ledger.ts";
 import { listUpcomingSessions } from "./upcoming-sessions.ts";
 

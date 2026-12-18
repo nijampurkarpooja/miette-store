@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { placeHold } from "../booking/place-hold.ts";
-import { syncExperiences } from "../booking/schedule-sessions.ts";
+import { syncExperiences } from "../booking/rotation.ts";
 import * as schema from "../db/schema.ts";
 import {
   bookings,

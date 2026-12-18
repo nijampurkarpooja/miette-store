@@ -21,7 +21,7 @@ import { lockSessionOfHold } from "./lock-session.ts";
 import { adjustOfflineSeats } from "./offline-seats.ts";
 import { payForHold } from "./pay-for-hold.ts";
 import { HOLD_DURATION_MS, placeHold } from "./place-hold.ts";
-import { syncExperiences } from "./schedule-sessions.ts";
+import { syncExperiences } from "./rotation.ts";
 import { seatsOf } from "./seat-ledger.ts";
 import { endHold } from "./settle-hold.ts";
 import { listUpcomingSessions } from "./upcoming-sessions.ts";

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { payForHold } from "@/server/booking/pay-for-hold";
 import { placeHold } from "@/server/booking/place-hold";
-import { syncExperiences } from "@/server/booking/schedule-sessions";
+import { syncExperiences } from "@/server/booking/rotation";
 import * as schema from "@/server/db/schema";
 import { bookings, holds, payments, sessions } from "@/server/db/schema";
 import { pretendGateway } from "@/server/payments/pretend-gateway";

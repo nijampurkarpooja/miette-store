@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { experiences } from "@/content/experiences";
-import { listScheduledExperienceIds } from "@/server/booking/upcoming-sessions";
+import { listScheduledExperienceIds } from "@/server/booking/rotation";
 import { getDb } from "@/server/db";
 
 export async function proxy(request: NextRequest) {

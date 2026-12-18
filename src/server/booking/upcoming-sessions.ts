@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { SessionStatus } from "../../lib/session-schema.ts";
 import type * as schema from "../db/schema.ts";
@@ -52,21 +52,4 @@ export async function listUpcomingSessions(
     };
     return { ...row, seatsLeft, status };
   });
-}
-
-export async function listScheduledExperienceIds(
-  db: NodePgDatabase<typeof schema>,
-  now: Date,
-): Promise<{ inRotation: string[]; everScheduled: string[] }> {
-  const rows = await db
-    .select({
-      id: sessions.experienceId,
-      upcoming: sql<boolean>`bool_or(${sessions.startsAt} > ${now})`,
-    })
-    .from(sessions)
-    .groupBy(sessions.experienceId);
-  return {
-    inRotation: rows.filter((row) => row.upcoming).map((row) => row.id),
-    everScheduled: rows.map((row) => row.id),
-  };
 }
