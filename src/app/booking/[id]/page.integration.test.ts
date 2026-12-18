@@ -65,14 +65,11 @@ async function book() {
     new Date(),
   );
   if (hold.status !== "placed") throw new Error(hold.status);
-  const result = await payForHold(
-    db,
-    pretendGateway,
-    hold.holdId,
-    () => new Date(),
-    async () => true,
-    async () => true,
-  );
+  const result = await payForHold(db, pretendGateway, hold.holdId, {
+    clock: () => new Date(),
+    isWithinBookingLimit: async () => true,
+    isWithinPayCheckLimit: async () => true,
+  });
   if (result.status !== "booked") throw new Error(result.status);
   return { holdId: hold.holdId, bookingId: result.bookingId };
 }

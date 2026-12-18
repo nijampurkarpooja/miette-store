@@ -45,14 +45,12 @@ export async function payHold(holdId: string): Promise<PayHoldState> {
     const ip = await clientIp();
     const isWithinLimit = (form: string, limit: number) =>
       isWithinHourlyLimit(db, { form, by: "ip", value: ip, limit }, new Date());
-    const result = await payForHold(
-      db,
-      gateway,
-      parsed.data,
-      () => new Date(),
-      () => isWithinLimit("pay", BOOKING_TRIES_PER_IP),
-      () => isWithinLimit("pay-check", PAYMENT_CHECKS_PER_IP),
-    );
+    const result = await payForHold(db, gateway, parsed.data, {
+      clock: () => new Date(),
+      isWithinBookingLimit: () => isWithinLimit("pay", BOOKING_TRIES_PER_IP),
+      isWithinPayCheckLimit: () =>
+        isWithinLimit("pay-check", PAYMENT_CHECKS_PER_IP),
+    });
     return result.status === "pay"
       ? { ...result, keyId: gateway.checkoutKeyId }
       : result;

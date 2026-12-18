@@ -4,11 +4,8 @@ import type * as schema from "../db/schema.ts";
 import { holds } from "../db/schema.ts";
 import type { PaymentGateway } from "../payments/gateway.ts";
 import { findHold, holdAmountInPaise } from "./find-hold.ts";
-import {
-  type ConfirmBookingResult,
-  confirmBooking,
-  holdStatus,
-} from "./settle-hold.ts";
+import { holdStatus } from "./seat-ledger.ts";
+import { type ConfirmBookingResult, confirmBooking } from "./settle-hold.ts";
 
 const CHECKOUT_CLOSE_MARGIN_MS = 30 * 1000;
 
@@ -31,13 +28,17 @@ async function claimOrder(
   return hold.orderId;
 }
 
+export type PayRules = {
+  clock: () => Date;
+  isWithinBookingLimit: () => Promise<boolean>;
+  isWithinPayCheckLimit: () => Promise<boolean>;
+};
+
 export async function payForHold(
   db: NodePgDatabase<typeof schema>,
   gateway: PaymentGateway,
   holdId: string,
-  clock: () => Date,
-  isWithinBookingLimit: () => Promise<boolean>,
-  isWithinPayCheckLimit: () => Promise<boolean>,
+  { clock, isWithinBookingLimit, isWithinPayCheckLimit }: PayRules,
 ): Promise<
   | ConfirmBookingResult
   | { status: "too-many-tries" }

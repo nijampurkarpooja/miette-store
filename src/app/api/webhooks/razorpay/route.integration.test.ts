@@ -50,14 +50,11 @@ async function orderedHold() {
     new Date(),
   );
   if (hold.status !== "placed") throw new Error(hold.status);
-  const result = await payForHold(
-    db,
-    unpaid,
-    hold.holdId,
-    () => new Date(),
-    async () => true,
-    async () => true,
-  );
+  const result = await payForHold(db, unpaid, hold.holdId, {
+    clock: () => new Date(),
+    isWithinBookingLimit: async () => true,
+    isWithinPayCheckLimit: async () => true,
+  });
   if (result.status !== "pay") throw new Error(result.status);
   return { holdId: hold.holdId, orderId: result.orderId };
 }
