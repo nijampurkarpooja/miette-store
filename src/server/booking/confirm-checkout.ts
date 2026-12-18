@@ -1,11 +1,8 @@
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
 import type { PaymentGateway } from "../payments/gateway.ts";
-import {
-  type ConfirmBookingResult,
-  confirmBooking,
-} from "./confirm-booking.ts";
 import { findHold, holdAmountInPaise } from "./find-hold.ts";
+import { type ConfirmBookingResult, confirmBooking } from "./settle-hold.ts";
 
 export async function confirmCheckout(
   db: NodePgDatabase<typeof schema>,

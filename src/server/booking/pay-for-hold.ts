@@ -3,11 +3,12 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
 import { holds } from "../db/schema.ts";
 import type { PaymentGateway } from "../payments/gateway.ts";
+import { findHold, holdAmountInPaise } from "./find-hold.ts";
 import {
   type ConfirmBookingResult,
   confirmBooking,
-} from "./confirm-booking.ts";
-import { findHold, holdAmountInPaise } from "./find-hold.ts";
+  holdStatus,
+} from "./settle-hold.ts";
 
 const CHECKOUT_CLOSE_MARGIN_MS = 30 * 1000;
 
@@ -51,7 +52,7 @@ export async function payForHold(
   const hold = await findHold(db, holdId);
   if (!hold) return { status: "hold-ended" };
   if (hold.bookingId) return { status: "booked", bookingId: hold.bookingId };
-  if (hold.expiresAt <= clock()) return { status: "hold-ended" };
+  if (holdStatus(hold, clock()) === "ended") return { status: "hold-ended" };
 
   const amountInPaise = holdAmountInPaise(hold);
   let { orderId } = hold;

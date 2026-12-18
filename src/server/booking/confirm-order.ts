@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
 import { holds, sessions } from "../db/schema.ts";
-import { confirmBooking } from "./confirm-booking.ts";
 import { holdAmountInPaise } from "./find-hold.ts";
+import { confirmBooking } from "./settle-hold.ts";
 
 export async function confirmOrder(
   db: NodePgDatabase<typeof schema>,

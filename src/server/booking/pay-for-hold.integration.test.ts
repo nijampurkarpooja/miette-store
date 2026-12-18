@@ -16,7 +16,6 @@ import type { PaymentGateway } from "../payments/gateway.ts";
 import { pretendGateway } from "../payments/pretend-gateway.ts";
 import { createBookingReference } from "./booking-reference.ts";
 import { confirmCheckout } from "./confirm-checkout.ts";
-import { endHold } from "./end-hold.ts";
 import { findBooking } from "./find-booking.ts";
 import { lockSessionOfHold } from "./lock-session.ts";
 import { adjustOfflineSeats } from "./offline-seats.ts";
@@ -24,6 +23,7 @@ import { payForHold } from "./pay-for-hold.ts";
 import { HOLD_DURATION_MS, placeHold } from "./place-hold.ts";
 import { syncExperiences } from "./schedule-sessions.ts";
 import { seatsOf } from "./seat-ledger.ts";
+import { endHold } from "./settle-hold.ts";
 import { listUpcomingSessions } from "./upcoming-sessions.ts";
 
 vi.mock("./booking-reference.ts", { spy: true });
