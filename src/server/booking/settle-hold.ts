@@ -5,6 +5,7 @@ import { bookings, holds, payments } from "../db/schema.ts";
 import { createBookingReference } from "./booking-reference.ts";
 import { findHold } from "./find-hold.ts";
 import { lockSessionOfHold } from "./lock-session.ts";
+import { holdStatus } from "./seat-ledger.ts";
 
 const REFERENCE_TRIES = 5;
 const CLOCK_SKEW_MARGIN_MS = 60 * 1000;
@@ -12,14 +13,6 @@ const ABANDONED_HOLD_RETENTION_MS = 2 * 24 * 60 * 60 * 1000;
 
 export type ConfirmBookingResult =
   { status: "booked"; bookingId: string } | { status: "hold-ended" };
-
-export function holdStatus(
-  hold: { bookingId: string | null; expiresAt: Date },
-  now: Date,
-): "booked" | "ended" | "live" {
-  if (hold.bookingId) return "booked";
-  return hold.expiresAt <= now ? "ended" : "live";
-}
 
 export async function confirmBooking(
   db: NodePgDatabase<typeof schema>,

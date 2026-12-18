@@ -11,6 +11,18 @@ type SessionSeats = {
   status: SessionStatus;
 };
 
+export function holdStatus(
+  hold: { bookingId: string | null; expiresAt: Date },
+  now: Date,
+): "booked" | "ended" | "live" {
+  if (hold.bookingId) return "booked";
+  return hold.expiresAt <= now ? "ended" : "live";
+}
+
+function occupiesSeats(now: Date) {
+  return or(isNotNull(bookings.id), gt(holds.expiresAt, now));
+}
+
 async function takenSeatsBySession<TSchema extends Record<string, unknown>>(
   db: NodePgDatabase<TSchema>,
   sessionIds: string[],
@@ -27,7 +39,7 @@ async function takenSeatsBySession<TSchema extends Record<string, unknown>>(
     .where(
       and(
         inArray(holds.sessionId, sessionIds),
-        or(isNotNull(bookings.id), gt(holds.expiresAt, now)),
+        occupiesSeats(now),
         email === undefined
           ? undefined
           : sql`lower(${holds.email}) = lower(${email})`,
