@@ -138,6 +138,18 @@ describe("holdSeats", () => {
       status: "not-enough-seats",
       sessionId,
       seatsLeft: 1,
+      sessionStatus: "available",
+    });
+  });
+
+  it("reports the waitlist when a Session more than 12 hours away is full", async () => {
+    await db.update(sessions).set({ offlineSeats: 8 });
+
+    expect(await holdSeats(form())).toEqual({
+      status: "not-enough-seats",
+      sessionId,
+      seatsLeft: 0,
+      sessionStatus: "waitlist",
     });
   });
 
@@ -148,6 +160,7 @@ describe("holdSeats", () => {
       status: "not-enough-seats",
       sessionId: unknown,
       seatsLeft: 0,
+      sessionStatus: "full",
     });
   });
 

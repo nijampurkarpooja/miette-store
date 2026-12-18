@@ -51,10 +51,14 @@ export async function holdSeats(formData: FormData): Promise<BookingFormState> {
     if (result.status === "seat-limit") {
       return { status: "seat-limit", sessionId };
     }
+    if (result.status === "not-enough-seats") {
+      return { ...result, sessionId };
+    }
     return {
       status: "not-enough-seats",
       sessionId,
-      seatsLeft: result.status === "not-enough-seats" ? result.seatsLeft : 0,
+      seatsLeft: 0,
+      sessionStatus: "full",
     };
   } catch (error) {
     console.error("Holding Seats failed:", errorCode(error));

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SessionStatus } from "./session-schema.ts";
 
 export const MAX_SEATS_PER_HOLD = 4;
 export const MAX_SEATS_PER_EMAIL = 4;
@@ -40,7 +41,12 @@ export type BookingFormState =
   | { status: "idle" }
   | { status: "placed"; holdId: string }
   | { status: "invalid"; errors: Partial<Record<BookingField, string[]>> }
-  | { status: "not-enough-seats"; sessionId: string; seatsLeft: number }
+  | {
+      status: "not-enough-seats";
+      sessionId: string;
+      seatsLeft: number;
+      sessionStatus: SessionStatus;
+    }
   | { status: "seat-limit"; sessionId: string }
   | { status: "too-many-tries" }
   | { status: "failed" };

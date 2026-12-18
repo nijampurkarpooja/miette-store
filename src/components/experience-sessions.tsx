@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { BookingForm } from "@/components/booking-form";
 import { SessionRow } from "@/components/session-row";
 import {
+  type SessionStatus,
   type SessionSummary,
   sessionsResponseSchema,
 } from "@/lib/session-schema";
@@ -53,18 +54,15 @@ export function ExperienceSessions({
     return () => controller.abort();
   }, [slug, attempt]);
 
-  function updateSeatsLeft(sessionId: string, seatsLeft: number) {
+  function updateSeatsLeft(
+    sessionId: string,
+    seatsLeft: number,
+    status: SessionStatus,
+  ) {
     setState((current) => {
       if (current.status !== "ready") return current;
       const sessions = current.sessions.map((session) =>
-        session.id === sessionId
-          ? {
-              ...session,
-              seatsLeft,
-              status:
-                seatsLeft > 0 ? ("available" as const) : ("full" as const),
-            }
-          : session,
+        session.id === sessionId ? { ...session, seatsLeft, status } : session,
       );
       return { ...current, sessions };
     });

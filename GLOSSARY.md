@@ -38,6 +38,10 @@ _Avoid_: Spot, slot, ticket
 A Seat taken outside the website, so it is unavailable to Guests.
 _Avoid_: Fake booking, reserved seat
 
+**Seat ledger**:
+The one place that works out, for each Session, how many Seats it has left and whether it is available, on the waitlist or full. A Hold counts against it while unexpired or once it has a Booking.
+_Avoid_: Availability, inventory
+
 **Hold**:
 Seats set aside for a Guest for a short time while they pay.
 _Avoid_: Lock, pending booking, cart
