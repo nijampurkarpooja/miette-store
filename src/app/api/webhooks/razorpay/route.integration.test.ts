@@ -209,6 +209,16 @@ it("asks Razorpay to retry while a refund is due", async () => {
   expect(log.mock.calls).toEqual([["A refund is still due:", "502", orderId]]);
 });
 
+it("stops Razorpay retrying a refund that can never succeed", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(pretendGateway, "refund").mockRejectedValueOnce(
+    new Error("no", { cause: { code: "refund-failed" } }),
+  );
+  const orderId = await refusedOrder();
+
+  expect((await send(orderPaid(orderId))).status).toBe(200);
+});
+
 it("asks Razorpay to retry when the secret is missing", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "");

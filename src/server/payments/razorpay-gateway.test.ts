@@ -65,6 +65,18 @@ describe("refund", () => {
     expect(razorpay.payments.refund).not.toHaveBeenCalled();
   });
 
+  it("finds the refund when Razorpay rejects a second request for it", async () => {
+    razorpay.orders.fetchPayments.mockResolvedValue({
+      items: [{ id: "pay_0", status: "captured", amount: 240000 }],
+    });
+    razorpay.payments.refund.mockRejectedValue({ statusCode: 400 });
+    razorpay.payments.fetchMultipleRefund.mockResolvedValue({
+      items: [{ id: "rfnd_1", status: "pending" }],
+    });
+
+    expect(await gateway.refund("order_1")).toEqual({ refundId: "rfnd_1" });
+  });
+
   it.each([
     ["the order has no captured payment", "failed", "pending"],
     ["Razorpay fails the refund", "captured", "failed"],

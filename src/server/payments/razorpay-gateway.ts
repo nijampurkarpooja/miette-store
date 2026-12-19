@@ -55,15 +55,17 @@ export function razorpayGateway(
           cause: { code: "no-captured-payment" },
         });
       }
+      const earlierRefund = async () => {
+        const { items } = await razorpay.payments
+          .fetchMultipleRefund(payment.id)
+          .catch(failed);
+        return items.find(({ status }) => status !== "failed");
+      };
       const refund = unrefunded
         ? await razorpay.payments
             .refund(payment.id, { amount: Number(payment.amount) })
-            .catch(failed)
-        : (
-            await razorpay.payments
-              .fetchMultipleRefund(payment.id)
-              .catch(failed)
-          ).items.find(({ status }) => status !== "failed");
+            .catch(async (error) => (await earlierRefund()) ?? failed(error))
+        : await earlierRefund();
       if (!refund || refund.status === "failed") {
         throw new Error("Razorpay did not refund the payment", {
           cause: { code: "refund-failed" },

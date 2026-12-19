@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import * as timers from "node:timers/promises";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -28,6 +29,7 @@ import { deleteAbandonedHolds, endHold } from "./settle-hold.ts";
 import { listUpcomingSessions } from "./upcoming-sessions.ts";
 
 vi.mock("./booking-reference.ts", { spy: true });
+vi.mock("node:timers/promises", { spy: true });
 
 const NOW = new Date("2026-06-01T10:00:00.000Z");
 const EXPIRY = new Date(NOW.getTime() + HOLD_DURATION_MS);
@@ -606,12 +608,31 @@ describe("a payment after the Hold ended", () => {
     const late = await refused();
     late.refund.mockRejectedValueOnce(new Error("down"));
 
-    expect(await late.payLate()).toEqual({ status: "refund-due" });
+    expect(await late.payLate()).toEqual({
+      status: "refund-due",
+      canRetry: true,
+    });
     expect(await db.select().from(payments)).toMatchObject([
       { refundId: null },
     ]);
     expect(await late.payLate()).toEqual({ status: "refunded" });
     expect(late.refund).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+  });
+
+  it("gives up on a refund call that hangs", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const late = await refused();
+    late.refund.mockReturnValueOnce(new Promise(() => {}));
+    vi.mocked(timers.setTimeout).mockResolvedValueOnce(null);
+
+    expect(await late.payLate()).toEqual({
+      status: "refund-due",
+      canRetry: true,
+    });
+    expect(log.mock.calls).toEqual([
+      ["A refund is still due:", "refund-timeout", late.orderId],
+    ]);
     log.mockRestore();
   });
 

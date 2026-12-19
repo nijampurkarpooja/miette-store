@@ -7,6 +7,7 @@ import { errorCode } from "../error-code.ts";
 import type { PaymentGateway } from "../payments/gateway.ts";
 
 const REFUND_TIMEOUT_MS = 15 * 1000;
+const HOPELESS_CODES = ["400", "no-captured-payment", "refund-failed"];
 
 async function refundInTime(gateway: PaymentGateway, orderId: string) {
   const tooSlow = setTimeout(REFUND_TIMEOUT_MS, null, { ref: false });
@@ -23,7 +24,9 @@ export async function refundPayment(
   db: NodePgDatabase<typeof schema>,
   gateway: PaymentGateway,
   orderId: string,
-): Promise<{ status: "refunded" } | { status: "refund-due" }> {
+): Promise<
+  { status: "refunded" } | { status: "refund-due"; canRetry: boolean }
+> {
   try {
     await db.transaction(async (tx) => {
       const [payment] = await tx
@@ -40,7 +43,8 @@ export async function refundPayment(
     });
     return { status: "refunded" };
   } catch (error) {
-    console.error("A refund is still due:", errorCode(error), orderId);
-    return { status: "refund-due" };
+    const code = errorCode(error);
+    console.error("A refund is still due:", code, orderId);
+    return { status: "refund-due", canRetry: !HOPELESS_CODES.includes(code) };
   }
 }

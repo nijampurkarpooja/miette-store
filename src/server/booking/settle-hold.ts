@@ -17,7 +17,7 @@ export type ConfirmBookingResult =
   | { status: "booked"; bookingId: string }
   | { status: "hold-ended" }
   | { status: "refunded" }
-  | { status: "refund-due" };
+  | { status: "refund-due"; canRetry: boolean };
 
 type Payment = { holdId: string; orderId: string; amountInPaise: number };
 

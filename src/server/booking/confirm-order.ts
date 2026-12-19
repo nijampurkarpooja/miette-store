@@ -11,7 +11,12 @@ export async function confirmOrder(
   gateway: PaymentGateway,
   order: { orderId: string; amountPaidInPaise: number },
   clock: () => Date,
-): Promise<ConfirmBookingResult["status"] | "unknown-order" | "wrong-amount"> {
+): Promise<
+  | ConfirmBookingResult["status"]
+  | "refund-stuck"
+  | "unknown-order"
+  | "wrong-amount"
+> {
   const { orderId, amountPaidInPaise } = order;
   const [hold] = await db
     .select({
@@ -26,11 +31,12 @@ export async function confirmOrder(
   if (amountPaidInPaise !== holdAmountInPaise(hold)) {
     return "wrong-amount";
   }
-  const { status } = await confirmBooking(
+  const result = await confirmBooking(
     db,
     gateway,
     { holdId: hold.holdId, orderId, amountInPaise: amountPaidInPaise },
     clock,
   );
-  return status;
+  if (result.status === "refund-due" && !result.canRetry) return "refund-stuck";
+  return result.status;
 }
