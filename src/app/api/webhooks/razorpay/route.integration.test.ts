@@ -88,6 +88,7 @@ beforeEach(async () => {
   await clearTables();
   await syncExperiences(db);
   vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", SECRET);
+  vi.stubEnv("PAYMENT_GATEWAY", "pretend");
 });
 
 afterEach(() => {
@@ -177,17 +178,35 @@ it("books a payment that lands after its Hold ended", async () => {
   expect(await db.$count(bookings)).toBe(1);
 });
 
-it("books nothing for an ended Hold whose Seats are gone", async () => {
-  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+async function refusedOrder() {
   const { orderId } = await orderedHold();
   await db.update(holds).set({ expiresAt: new Date(0) });
   await db.update(sessions).set({ offlineSeats: 8 });
+  return orderId;
+}
+
+it("refunds a late payment whose Seats are gone, once", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const refund = vi.spyOn(pretendGateway, "refund");
+  const orderId = await refusedOrder();
 
   expect((await send(orderPaid(orderId))).status).toBe(200);
+  expect((await send(orderPaid(orderId))).status).toBe(200);
+  expect(refund.mock.calls).toEqual([[orderId]]);
   expect(await db.$count(bookings)).toBe(0);
-  expect(log.mock.calls).toEqual([
-    ["A paid order got no Booking:", "hold-ended", orderId],
-  ]);
+  expect(log).not.toHaveBeenCalled();
+});
+
+it("asks Razorpay to retry while a refund is due", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(pretendGateway, "refund").mockRejectedValueOnce(
+    new Error("down", { cause: { code: 502 } }),
+  );
+  const orderId = await refusedOrder();
+
+  expect((await send(orderPaid(orderId))).status).toBe(500);
+  expect((await send(orderPaid(orderId))).status).toBe(200);
+  expect(log.mock.calls).toEqual([["A refund is still due:", "502", orderId]]);
 });
 
 it("asks Razorpay to retry when the secret is missing", async () => {

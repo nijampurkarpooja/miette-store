@@ -5,5 +5,6 @@ export const pretendGateway: PaymentGateway = {
   checkoutKeyId: "pretend",
   createOrder: async () => ({ orderId: `pretend_${randomUUID()}` }),
   isPaid: async () => true,
+  refund: async () => ({ refundId: `pretend_refund_${randomUUID()}` }),
   isCheckoutSignature: () => false,
 };

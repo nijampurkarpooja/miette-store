@@ -36,6 +36,41 @@ export function razorpayGateway(
       const order = await razorpay.orders.fetch(orderId).catch(failed);
       return order.status === "paid";
     },
+    async refund(orderId) {
+      const { items } = await razorpay.orders
+        .fetchPayments(orderId)
+        .catch(failed);
+      const unrefunded = items.find(
+        ({ status, refund_status }) =>
+          status === "captured" && refund_status !== "full",
+      );
+      const payment =
+        unrefunded ??
+        items.find(
+          ({ status, refund_status }) =>
+            status === "refunded" || refund_status === "full",
+        );
+      if (!payment) {
+        throw new Error("The order has no payment to refund", {
+          cause: { code: "no-captured-payment" },
+        });
+      }
+      const refund = unrefunded
+        ? await razorpay.payments
+            .refund(payment.id, { amount: Number(payment.amount) })
+            .catch(failed)
+        : (
+            await razorpay.payments
+              .fetchMultipleRefund(payment.id)
+              .catch(failed)
+          ).items.find(({ status }) => status !== "failed");
+      if (!refund || refund.status === "failed") {
+        throw new Error("Razorpay did not refund the payment", {
+          cause: { code: "refund-failed" },
+        });
+      }
+      return { refundId: refund.id };
+    },
     isCheckoutSignature: (orderId, paymentId, signature) =>
       isSignedWith(keySecret, `${orderId}|${paymentId}`, signature),
   };

@@ -22,5 +22,6 @@ export async function confirmCheckout(
   }
   if (!(await gateway.isPaid(orderId))) return { status: "confirming" };
   const amountInPaise = holdAmountInPaise(hold);
-  return confirmBooking(db, { holdId, orderId, amountInPaise }, clock);
+  const payment = { holdId, orderId, amountInPaise };
+  return confirmBooking(db, gateway, payment, clock);
 }

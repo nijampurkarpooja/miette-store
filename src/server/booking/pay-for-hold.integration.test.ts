@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import {
@@ -23,7 +24,7 @@ import { payForHold } from "./pay-for-hold.ts";
 import { HOLD_DURATION_MS, placeHold } from "./place-hold.ts";
 import { syncExperiences } from "./rotation.ts";
 import { seatsOf } from "./seat-ledger.ts";
-import { endHold } from "./settle-hold.ts";
+import { deleteAbandonedHolds, endHold } from "./settle-hold.ts";
 import { listUpcomingSessions } from "./upcoming-sessions.ts";
 
 vi.mock("./booking-reference.ts", { spy: true });
@@ -188,6 +189,7 @@ describe("payForHold", () => {
         id: expect.any(String),
         orderId: expect.stringMatching(/^pretend_/),
         amountInPaise: 240000,
+        refundId: null,
         createdAt: expect.any(Date),
       },
     ]);
@@ -520,8 +522,14 @@ describe("a payment after the Hold ended", () => {
   async function orderedHold(sessionId: string, seats: number, by?: string) {
     const holdId = await placedHold(sessionId, seats, by);
     const { orderId } = await orderOf(holdId);
+    const refund = vi.fn(pretendGateway.refund);
+    const gateway = { ...paid, refund };
     return {
-      payLate: (at = EXPIRY) => checkout(holdId, `${orderId}|pay_1`, at, paid),
+      holdId,
+      orderId,
+      refund,
+      payLate: (at = EXPIRY) =>
+        checkout(holdId, `${orderId}|pay_1`, at, gateway),
     };
   }
 
@@ -531,6 +539,7 @@ describe("a payment after the Hold ended", () => {
 
     expect(await late.payLate()).toMatchObject({ status: "booked" });
     expect((await seatsOf(db, sessionId, EXPIRY))?.seatsLeft).toBe(0);
+    expect(late.refund).not.toHaveBeenCalled();
   });
 
   it("books nothing once another Hold has the Seats", async () => {
@@ -539,7 +548,7 @@ describe("a payment after the Hold ended", () => {
     const guest = { sessionId, seats: 3, name: "Asha", phone: null };
     await placeHold(db, { ...guest, email: "asha@example.com" }, EXPIRY);
 
-    expect(await late.payLate()).toEqual({ status: "hold-ended" });
+    expect(await late.payLate()).toEqual({ status: "refunded" });
     expect(await db.$count(bookings)).toBe(0);
   });
 
@@ -548,14 +557,14 @@ describe("a payment after the Hold ended", () => {
     const late = await orderedHold(sessionId, 2);
     await db.update(sessions).set({ offlineSeats: 3 });
 
-    expect(await late.payLate()).toEqual({ status: "hold-ended" });
+    expect(await late.payLate()).toEqual({ status: "refunded" });
   });
 
   it("books nothing once the Session has started", async () => {
     const late = await orderedHold(await insertSession(), 1);
 
     expect(await late.payLate(new Date(NOW.getTime() + DAY))).toEqual({
-      status: "hold-ended",
+      status: "refunded",
     });
   });
 
@@ -565,7 +574,79 @@ describe("a payment after the Hold ended", () => {
     const again = { sessionId, seats: 3, name: "Meera", phone: null, email };
     await placeHold(db, again, EXPIRY);
 
-    expect(await late.payLate()).toEqual({ status: "hold-ended" });
+    expect(await late.payLate()).toEqual({ status: "refunded" });
+  });
+
+  async function refused() {
+    const sessionId = await insertSession(4);
+    const late = await orderedHold(sessionId, 2);
+    await db.update(sessions).set({ offlineSeats: 4 });
+    return late;
+  }
+
+  it("refunds once and records it, however often it is confirmed", async () => {
+    const late = await refused();
+    await late.payLate();
+    await db.update(sessions).set({ offlineSeats: 0 });
+
+    expect(await late.payLate()).toEqual({ status: "refunded" });
+    expect(late.refund.mock.calls).toEqual([[late.orderId]]);
+    expect(await db.$count(bookings)).toBe(0);
+    expect(await db.select().from(payments)).toMatchObject([
+      {
+        orderId: late.orderId,
+        amountInPaise: 240000,
+        refundId: expect.stringMatching(/^pretend_refund_/),
+      },
+    ]);
+  });
+
+  it("keeps a failed refund due and tries it again", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const late = await refused();
+    late.refund.mockRejectedValueOnce(new Error("down"));
+
+    expect(await late.payLate()).toEqual({ status: "refund-due" });
+    expect(await db.select().from(payments)).toMatchObject([
+      { refundId: null },
+    ]);
+    expect(await late.payLate()).toEqual({ status: "refunded" });
+    expect(late.refund).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+  });
+
+  it("refunds once when 10 confirmations arrive at once", async () => {
+    const late = await refused();
+
+    const results = await Promise.all(
+      Array.from({ length: ATTEMPTS }, () => late.payLate()),
+    );
+
+    expect(results).toEqual(Array(ATTEMPTS).fill({ status: "refunded" }));
+    expect(late.refund).toHaveBeenCalledOnce();
+    expect(await db.$count(payments)).toBe(1);
+  });
+
+  it("keeps a Hold through the cleanup until its refund is made", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const late = await refused();
+    late.refund.mockRejectedValueOnce(new Error("down"));
+    await late.payLate();
+    const later = new Date(NOW.getTime() + 3 * DAY);
+
+    await deleteAbandonedHolds(db, later);
+    expect(await db.$count(holds, eq(holds.id, late.holdId))).toBe(1);
+
+    await late.payLate();
+    await deleteAbandonedHolds(db, later);
+    expect(await db.$count(holds, eq(holds.id, late.holdId))).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it("settles a paid order when the Guest presses Pay again", async () => {
+    const late = await refused();
+
+    expect(await pay(late.holdId, EXPIRY)).toEqual({ status: "refunded" });
   });
 });
 
