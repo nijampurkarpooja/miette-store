@@ -53,7 +53,11 @@ export function PayButton({
       if (result?.status === "booked") {
         window.location.replace(`/booking/${result.bookingId}`);
       }
-      if (result?.status === "hold-ended") {
+      if (
+        result?.status === "hold-ended" ||
+        result?.status === "refunded" ||
+        result?.status === "refund-due"
+      ) {
         startNavigation(() => router.refresh());
       }
       return result;

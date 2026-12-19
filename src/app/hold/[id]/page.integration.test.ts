@@ -12,7 +12,7 @@ import {
 } from "vitest";
 import { syncExperiences } from "@/server/booking/rotation";
 import * as schema from "@/server/db/schema";
-import { holds, sessions } from "@/server/db/schema";
+import { holds, payments, sessions } from "@/server/db/schema";
 
 const MINUTE = 60 * 1000;
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -29,7 +29,10 @@ vi.mock("next/navigation", () => ({
 
 const { default: HoldPage } = await import("./page");
 
-async function renderHold(expiresInMs: number) {
+async function renderHold(
+  expiresInMs: number,
+  payment?: { refundId: string | null },
+) {
   const startsAt = new Date(Date.now() + 24 * 60 * MINUTE);
   const [session] = await db
     .insert(sessions)
@@ -49,8 +52,14 @@ async function renderHold(expiresInMs: number) {
       name: "Meera Kulkarni",
       email: "meera@example.com",
       expiresAt: new Date(Date.now() + expiresInMs),
+      orderId: "order_1",
     })
     .returning({ id: holds.id });
+  if (payment) {
+    await db
+      .insert(payments)
+      .values({ orderId: "order_1", amountInPaise: 240000, ...payment });
+  }
   return renderToStaticMarkup(
     await HoldPage({
       params: Promise.resolve({ id: hold.id }),
@@ -60,6 +69,7 @@ async function renderHold(expiresInMs: number) {
 }
 
 async function clearTables() {
+  await db.delete(payments);
   await db.delete(holds);
   await db.delete(sessions);
 }
@@ -87,11 +97,23 @@ describe("HoldPage", () => {
   it("offers an ended Hold another try", async () => {
     const html = await renderHold(-1);
     expect(html).toContain("Your Hold has ended");
-    expect(html).toContain("If you already paid, contact us.");
+    expect(html).toContain(
+      "If you already paid and don’t see your Booking, contact us.",
+    );
     expect(html).toMatch(
       /href="\/experiences\/riso-poster-night#sessions"[^>]*>Try again/,
     );
     expect(html).not.toContain("left to pay");
+    expect(html.replace(/<[^>]+>/g, "")).not.toContain("Pay ₹");
+  });
+
+  it.each([
+    ["rfnd_1", "We’ve refunded ₹2,400"],
+    [null, "We still owe you a refund of ₹2,400"],
+  ])("tells a late payer about refund %s", async (refundId, notice) => {
+    const html = await renderHold(-1, { refundId });
+    expect(html).toContain("Your Hold has ended");
+    expect(html).toContain(notice);
     expect(html.replace(/<[^>]+>/g, "")).not.toContain("Pay ₹");
   });
 });

@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import * as timers from "node:timers/promises";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import {
@@ -23,10 +25,11 @@ import { payForHold } from "./pay-for-hold.ts";
 import { HOLD_DURATION_MS, placeHold } from "./place-hold.ts";
 import { syncExperiences } from "./rotation.ts";
 import { seatsOf } from "./seat-ledger.ts";
-import { endHold } from "./settle-hold.ts";
+import { deleteAbandonedHolds, endHold } from "./settle-hold.ts";
 import { listUpcomingSessions } from "./upcoming-sessions.ts";
 
 vi.mock("./booking-reference.ts", { spy: true });
+vi.mock("node:timers/promises", { spy: true });
 
 const NOW = new Date("2026-06-01T10:00:00.000Z");
 const EXPIRY = new Date(NOW.getTime() + HOLD_DURATION_MS);
@@ -188,6 +191,7 @@ describe("payForHold", () => {
         id: expect.any(String),
         orderId: expect.stringMatching(/^pretend_/),
         amountInPaise: 240000,
+        refundId: null,
         createdAt: expect.any(Date),
       },
     ]);
@@ -251,7 +255,7 @@ describe("payForHold", () => {
     expect(await db.$count(payments)).toBe(1);
   });
 
-  it("refuses a Hold that ends while its payment waits for the Session", async () => {
+  it("books a Hold that ends while its payment waits for the Session", async () => {
     const sessionId = await insertSession();
     const holdId = await placedHold(sessionId, 1);
     let now = NOW;
@@ -272,8 +276,7 @@ describe("payForHold", () => {
       },
     );
 
-    expect(results).toEqual([{ status: "hold-ended" }]);
-    expect(await db.$count(payments)).toBe(0);
+    expect(results).toMatchObject([{ status: "booked" }]);
   });
 
   it("keeps the Hold and stores nothing when the payment fails", async () => {
@@ -515,6 +518,159 @@ describe("one email and one Session", () => {
   });
 });
 
+describe("a payment after the Hold ended", () => {
+  const email = "meera@example.com";
+
+  async function orderedHold(sessionId: string, seats: number, by?: string) {
+    const holdId = await placedHold(sessionId, seats, by);
+    const { orderId } = await orderOf(holdId);
+    const refund = vi.fn(pretendGateway.refund);
+    const gateway = { ...paid, refund };
+    return {
+      holdId,
+      orderId,
+      refund,
+      payLate: (at = EXPIRY) =>
+        checkout(holdId, `${orderId}|pay_1`, at, gateway),
+    };
+  }
+
+  it("books it while the Seats are still free", async () => {
+    const sessionId = await insertSession(4);
+    const late = await orderedHold(sessionId, 4);
+
+    expect(await late.payLate()).toMatchObject({ status: "booked" });
+    expect((await seatsOf(db, sessionId, EXPIRY))?.seatsLeft).toBe(0);
+    expect(late.refund).not.toHaveBeenCalled();
+  });
+
+  it("books nothing once another Hold has the Seats", async () => {
+    const sessionId = await insertSession(4);
+    const late = await orderedHold(sessionId, 2);
+    const guest = { sessionId, seats: 3, name: "Asha", phone: null };
+    await placeHold(db, { ...guest, email: "asha@example.com" }, EXPIRY);
+
+    expect(await late.payLate()).toEqual({ status: "refunded" });
+    expect(await db.$count(bookings)).toBe(0);
+  });
+
+  it("books nothing once Offline Seats have taken them", async () => {
+    const sessionId = await insertSession(4);
+    const late = await orderedHold(sessionId, 2);
+    await db.update(sessions).set({ offlineSeats: 3 });
+
+    expect(await late.payLate()).toEqual({ status: "refunded" });
+  });
+
+  it("books nothing once the Session has started", async () => {
+    const late = await orderedHold(await insertSession(), 1);
+
+    expect(await late.payLate(new Date(NOW.getTime() + DAY))).toEqual({
+      status: "refunded",
+    });
+  });
+
+  it("books nothing that would take one email past 4 Seats", async () => {
+    const sessionId = await insertSession();
+    const late = await orderedHold(sessionId, 2, email);
+    const again = { sessionId, seats: 3, name: "Meera", phone: null, email };
+    await placeHold(db, again, EXPIRY);
+
+    expect(await late.payLate()).toEqual({ status: "refunded" });
+  });
+
+  async function refused() {
+    const sessionId = await insertSession(4);
+    const late = await orderedHold(sessionId, 2);
+    await db.update(sessions).set({ offlineSeats: 4 });
+    return late;
+  }
+
+  it("refunds once and records it, however often it is confirmed", async () => {
+    const late = await refused();
+    await late.payLate();
+    await db.update(sessions).set({ offlineSeats: 0 });
+
+    expect(await late.payLate()).toEqual({ status: "refunded" });
+    expect(late.refund.mock.calls).toEqual([[late.orderId]]);
+    expect(await db.$count(bookings)).toBe(0);
+    expect(await db.select().from(payments)).toMatchObject([
+      {
+        orderId: late.orderId,
+        amountInPaise: 240000,
+        refundId: expect.stringMatching(/^pretend_refund_/),
+      },
+    ]);
+  });
+
+  it("keeps a failed refund due and tries it again", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const late = await refused();
+    late.refund.mockRejectedValueOnce(new Error("down"));
+
+    expect(await late.payLate()).toEqual({
+      status: "refund-due",
+      canRetry: true,
+    });
+    expect(await db.select().from(payments)).toMatchObject([
+      { refundId: null },
+    ]);
+    expect(await late.payLate()).toEqual({ status: "refunded" });
+    expect(late.refund).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+  });
+
+  it("gives up on a refund call that hangs", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const late = await refused();
+    late.refund.mockReturnValueOnce(new Promise(() => {}));
+    vi.mocked(timers.setTimeout).mockResolvedValueOnce(null);
+
+    expect(await late.payLate()).toEqual({
+      status: "refund-due",
+      canRetry: true,
+    });
+    expect(log.mock.calls).toEqual([
+      ["A refund is still due:", "refund-timeout", late.orderId],
+    ]);
+    log.mockRestore();
+  });
+
+  it("refunds once when 10 confirmations arrive at once", async () => {
+    const late = await refused();
+
+    const results = await Promise.all(
+      Array.from({ length: ATTEMPTS }, () => late.payLate()),
+    );
+
+    expect(results).toEqual(Array(ATTEMPTS).fill({ status: "refunded" }));
+    expect(late.refund).toHaveBeenCalledOnce();
+    expect(await db.$count(payments)).toBe(1);
+  });
+
+  it("keeps a Hold through the cleanup until its refund is made", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const late = await refused();
+    late.refund.mockRejectedValueOnce(new Error("down"));
+    await late.payLate();
+    const later = new Date(NOW.getTime() + 3 * DAY);
+
+    await deleteAbandonedHolds(db, later);
+    expect(await db.$count(holds, eq(holds.id, late.holdId))).toBe(1);
+
+    await late.payLate();
+    await deleteAbandonedHolds(db, later);
+    expect(await db.$count(holds, eq(holds.id, late.holdId))).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it("settles a paid order when the Guest presses Pay again", async () => {
+    const late = await refused();
+
+    expect(await pay(late.holdId, EXPIRY)).toEqual({ status: "refunded" });
+  });
+});
+
 describe("endHold", () => {
   const end = (holdId: string) => endHold(db, holdId, () => NOW);
 
@@ -565,7 +721,7 @@ describe("endHold", () => {
     expect((await seatsOf(db, sessionId, NOW))?.seatsLeft).toBe(0);
   });
 
-  it("stops the payment when ending the Hold gets the lock first", async () => {
+  it("still books a payment that lands after the Hold was ended, if Seats are free", async () => {
     const sessionId = await insertSession(4);
     const holdId = await placedHold(sessionId, 4);
 
@@ -575,9 +731,8 @@ describe("endHold", () => {
     ]);
 
     expect(ended).toEqual({ status: "ended" });
-    expect(paid).toEqual({ status: "hold-ended" });
-    expect(await db.$count(bookings)).toBe(0);
-    expect((await seatsOf(db, sessionId, NOW))?.seatsLeft).toBe(4);
+    expect(paid).toMatchObject({ status: "booked" });
+    expect((await seatsOf(db, sessionId, NOW))?.seatsLeft).toBe(0);
   });
 
   it("answers for a finished Hold without waiting for the Session lock", async () => {

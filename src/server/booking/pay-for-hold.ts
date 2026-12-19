@@ -53,7 +53,8 @@ export async function payForHold(
   const hold = await findHold(db, holdId);
   if (!hold) return { status: "hold-ended" };
   if (hold.bookingId) return { status: "booked", bookingId: hold.bookingId };
-  if (holdStatus(hold, clock()) === "ended") return { status: "hold-ended" };
+  const isEnded = holdStatus(hold, clock()) === "ended";
+  if (isEnded && !hold.orderId) return { status: "hold-ended" };
 
   const amountInPaise = holdAmountInPaise(hold);
   let { orderId } = hold;
@@ -64,8 +65,10 @@ export async function payForHold(
   }
   if (!(await isWithinPayCheckLimit())) return { status: "too-many-tries" };
   if (await gateway.isPaid(orderId)) {
-    return confirmBooking(db, { holdId, orderId, amountInPaise }, clock);
+    const payment = { holdId, orderId, amountInPaise };
+    return confirmBooking(db, gateway, payment, clock);
   }
+  if (isEnded) return { status: "hold-ended" };
 
   const secondsLeft = Math.floor(
     (hold.expiresAt.getTime() - CHECKOUT_CLOSE_MARGIN_MS - clock().getTime()) /

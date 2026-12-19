@@ -2,14 +2,21 @@ import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema.ts";
 import { holds, sessions } from "../db/schema.ts";
+import type { PaymentGateway } from "../payments/gateway.ts";
 import { holdAmountInPaise } from "./find-hold.ts";
-import { confirmBooking } from "./settle-hold.ts";
+import { type ConfirmBookingResult, confirmBooking } from "./settle-hold.ts";
 
 export async function confirmOrder(
   db: NodePgDatabase<typeof schema>,
+  gateway: PaymentGateway,
   order: { orderId: string; amountPaidInPaise: number },
   clock: () => Date,
-): Promise<"booked" | "unknown-order" | "wrong-amount" | "hold-ended"> {
+): Promise<
+  | ConfirmBookingResult["status"]
+  | "refund-stuck"
+  | "unknown-order"
+  | "wrong-amount"
+> {
   const { orderId, amountPaidInPaise } = order;
   const [hold] = await db
     .select({
@@ -24,10 +31,12 @@ export async function confirmOrder(
   if (amountPaidInPaise !== holdAmountInPaise(hold)) {
     return "wrong-amount";
   }
-  const { status } = await confirmBooking(
+  const result = await confirmBooking(
     db,
+    gateway,
     { holdId: hold.holdId, orderId, amountInPaise: amountPaidInPaise },
     clock,
   );
-  return status;
+  if (result.status === "refund-due" && !result.canRetry) return "refund-stuck";
+  return result.status;
 }

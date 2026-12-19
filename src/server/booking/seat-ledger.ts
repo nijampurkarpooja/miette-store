@@ -1,5 +1,6 @@
 import { and, eq, gt, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { MAX_SEATS_PER_EMAIL } from "../../lib/booking-form.ts";
 import type { SessionStatus } from "../../lib/session-schema.ts";
 import { bookings, holds, sessions } from "../db/schema.ts";
 
@@ -10,6 +11,15 @@ type SessionSeats = {
   seatsLeft: number;
   status: SessionStatus;
 };
+
+export type SeatRefusal =
+  | { status: "unknown-session" }
+  | { status: "seat-limit" }
+  | {
+      status: "not-enough-seats";
+      seatsLeft: number;
+      sessionStatus: SessionStatus;
+    };
 
 export function holdStatus(
   hold: { bookingId: string | null; expiresAt: Date },
@@ -103,4 +113,28 @@ export async function seatsTakenByEmail<
 ): Promise<number> {
   const taken = await takenSeatsBySession(db, [sessionId], now, email);
   return taken.get(sessionId) ?? 0;
+}
+
+export async function seatRefusal<TSchema extends Record<string, unknown>>(
+  db: NodePgDatabase<TSchema>,
+  wanted: { sessionId: string; seats: number; email: string },
+  now: Date,
+): Promise<SeatRefusal | null> {
+  const { sessionId, seats, email } = wanted;
+  const current = await seatsOf(db, sessionId, now);
+  if (!current) return { status: "unknown-session" };
+
+  const heldByEmail = await seatsTakenByEmail(db, sessionId, email, now);
+  if (heldByEmail + seats > MAX_SEATS_PER_EMAIL) {
+    return { status: "seat-limit" };
+  }
+
+  if (seats > current.seatsLeft) {
+    return {
+      status: "not-enough-seats",
+      seatsLeft: current.seatsLeft,
+      sessionStatus: current.status,
+    };
+  }
+  return null;
 }

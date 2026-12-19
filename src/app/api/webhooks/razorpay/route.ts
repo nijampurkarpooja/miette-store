@@ -2,6 +2,7 @@ import { z } from "zod";
 import { confirmOrder } from "../../../../server/booking/confirm-order.ts";
 import { getDb } from "../../../../server/db/index.ts";
 import { errorCode } from "../../../../server/error-code.ts";
+import { paymentGateway } from "../../../../server/payments/payment-gateway.ts";
 import { isSignedWith } from "../../../../server/payments/signature.ts";
 
 const eventSchema = z.object({ event: z.string() });
@@ -45,10 +46,12 @@ export async function POST(request: Request) {
   try {
     const outcome = await confirmOrder(
       getDb(),
+      paymentGateway(),
       { orderId: id, amountPaidInPaise: amount_paid },
       () => new Date(),
     );
-    if (outcome !== "booked") {
+    if (outcome === "refund-due") return new Response(null, { status: 500 });
+    if (outcome !== "booked" && outcome !== "refunded") {
       console.error("A paid order got no Booking:", outcome, id);
     }
     return new Response(null);

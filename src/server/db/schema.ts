@@ -80,6 +80,7 @@ export const payments = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     orderId: text().notNull().unique("payments_order_id_unique"),
     amountInPaise: integer().notNull(),
+    refundId: text().unique("payments_refund_id_unique"),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

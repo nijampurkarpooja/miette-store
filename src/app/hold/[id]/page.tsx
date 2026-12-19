@@ -25,6 +25,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+function endedNotice(paidInPaise: number | null, refundId: string | null) {
+  if (paidInPaise === null) {
+    return "This Hold is no longer active. If you already paid and don’t see your Booking, contact us.";
+  }
+  const amount = formatPrice(paidInPaise);
+  const refund = refundId
+    ? `We’ve refunded ${amount} to the way you paid. It can take a few days to reach you.`
+    : `We still owe you a refund of ${amount}. If it doesn’t reach you in a few days, contact us.`;
+  return `Your payment arrived after this Hold ended, and we couldn’t give you the Seats. ${refund}`;
+}
+
 const quietLink =
   "inline-flex min-h-11 items-center underline underline-offset-4 hover:text-primary";
 
@@ -85,8 +96,7 @@ export default async function HoldPage({ params }: PageProps<"/hold/[id]">) {
             >
               <p className="flex items-start gap-step-sm font-medium text-body-md">
                 <NoticeIcon />
-                This Hold is no longer active, so nothing was booked. If you
-                already paid, contact us.
+                {endedNotice(hold.paidInPaise, hold.refundId)}
               </p>
               <Link
                 href={bookingHref}
