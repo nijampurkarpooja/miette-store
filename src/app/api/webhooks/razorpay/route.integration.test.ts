@@ -169,10 +169,19 @@ it.each([
   ]);
 });
 
-it("books nothing for a Hold that has ended", async () => {
+it("books a payment that lands after its Hold ended", async () => {
+  const { orderId } = await orderedHold();
+  await db.update(holds).set({ expiresAt: new Date(0) });
+
+  expect((await send(orderPaid(orderId))).status).toBe(200);
+  expect(await db.$count(bookings)).toBe(1);
+});
+
+it("books nothing for an ended Hold whose Seats are gone", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   const { orderId } = await orderedHold();
   await db.update(holds).set({ expiresAt: new Date(0) });
+  await db.update(sessions).set({ offlineSeats: 8 });
 
   expect((await send(orderPaid(orderId))).status).toBe(200);
   expect(await db.$count(bookings)).toBe(0);

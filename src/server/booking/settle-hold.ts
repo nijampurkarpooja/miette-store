@@ -5,7 +5,7 @@ import { bookings, holds, payments } from "../db/schema.ts";
 import { createBookingReference } from "./booking-reference.ts";
 import { findHold } from "./find-hold.ts";
 import { lockSessionOfHold } from "./lock-session.ts";
-import { holdStatus } from "./seat-ledger.ts";
+import { holdStatus, seatRefusal } from "./seat-ledger.ts";
 
 const REFERENCE_TRIES = 5;
 const CLOCK_SKEW_MARGIN_MS = 60 * 1000;
@@ -24,13 +24,23 @@ export async function confirmBooking(
     await lockSessionOfHold(tx, holdId);
 
     const [hold] = await tx
-      .select({ expiresAt: holds.expiresAt, bookingId: bookings.id })
+      .select({
+        sessionId: holds.sessionId,
+        seats: holds.seats,
+        email: holds.email,
+        expiresAt: holds.expiresAt,
+        bookingId: bookings.id,
+      })
       .from(holds)
       .leftJoin(bookings, eq(bookings.holdId, holds.id))
       .where(eq(holds.id, holdId));
     if (!hold) return { status: "hold-ended" };
     if (hold.bookingId) return { status: "booked", bookingId: hold.bookingId };
-    if (holdStatus(hold, clock()) === "ended") return { status: "hold-ended" };
+    const now = clock();
+    const isLate = holdStatus(hold, now) === "ended";
+    if (isLate && (await seatRefusal(tx, hold, now))) {
+      return { status: "hold-ended" };
+    }
 
     const [{ paymentId }] = await tx
       .insert(payments)

@@ -221,7 +221,7 @@ test("a Guest who already paid in another tab is taken to the Booking", async ({
   );
 });
 
-test("a Guest who pays after the Hold has ended sees that it ended", async ({
+test("a Guest who presses Pay after the Hold has ended sees that it ended", async ({
   page,
   request,
 }) => {

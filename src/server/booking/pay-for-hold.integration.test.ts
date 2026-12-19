@@ -251,7 +251,7 @@ describe("payForHold", () => {
     expect(await db.$count(payments)).toBe(1);
   });
 
-  it("refuses a Hold that ends while its payment waits for the Session", async () => {
+  it("books a Hold that ends while its payment waits for the Session", async () => {
     const sessionId = await insertSession();
     const holdId = await placedHold(sessionId, 1);
     let now = NOW;
@@ -272,8 +272,7 @@ describe("payForHold", () => {
       },
     );
 
-    expect(results).toEqual([{ status: "hold-ended" }]);
-    expect(await db.$count(payments)).toBe(0);
+    expect(results).toMatchObject([{ status: "booked" }]);
   });
 
   it("keeps the Hold and stores nothing when the payment fails", async () => {
@@ -515,6 +514,61 @@ describe("one email and one Session", () => {
   });
 });
 
+describe("a payment after the Hold ended", () => {
+  const email = "meera@example.com";
+
+  async function orderedHold(sessionId: string, seats: number, by?: string) {
+    const holdId = await placedHold(sessionId, seats, by);
+    const { orderId } = await orderOf(holdId);
+    return {
+      payLate: (at = EXPIRY) => checkout(holdId, `${orderId}|pay_1`, at, paid),
+    };
+  }
+
+  it("books it while the Seats are still free", async () => {
+    const sessionId = await insertSession(4);
+    const late = await orderedHold(sessionId, 4);
+
+    expect(await late.payLate()).toMatchObject({ status: "booked" });
+    expect((await seatsOf(db, sessionId, EXPIRY))?.seatsLeft).toBe(0);
+  });
+
+  it("books nothing once another Hold has the Seats", async () => {
+    const sessionId = await insertSession(4);
+    const late = await orderedHold(sessionId, 2);
+    const guest = { sessionId, seats: 3, name: "Asha", phone: null };
+    await placeHold(db, { ...guest, email: "asha@example.com" }, EXPIRY);
+
+    expect(await late.payLate()).toEqual({ status: "hold-ended" });
+    expect(await db.$count(bookings)).toBe(0);
+  });
+
+  it("books nothing once Offline Seats have taken them", async () => {
+    const sessionId = await insertSession(4);
+    const late = await orderedHold(sessionId, 2);
+    await db.update(sessions).set({ offlineSeats: 3 });
+
+    expect(await late.payLate()).toEqual({ status: "hold-ended" });
+  });
+
+  it("books nothing once the Session has started", async () => {
+    const late = await orderedHold(await insertSession(), 1);
+
+    expect(await late.payLate(new Date(NOW.getTime() + DAY))).toEqual({
+      status: "hold-ended",
+    });
+  });
+
+  it("books nothing that would take one email past 4 Seats", async () => {
+    const sessionId = await insertSession();
+    const late = await orderedHold(sessionId, 2, email);
+    const again = { sessionId, seats: 3, name: "Meera", phone: null, email };
+    await placeHold(db, again, EXPIRY);
+
+    expect(await late.payLate()).toEqual({ status: "hold-ended" });
+  });
+});
+
 describe("endHold", () => {
   const end = (holdId: string) => endHold(db, holdId, () => NOW);
 
@@ -565,7 +619,7 @@ describe("endHold", () => {
     expect((await seatsOf(db, sessionId, NOW))?.seatsLeft).toBe(0);
   });
 
-  it("stops the payment when ending the Hold gets the lock first", async () => {
+  it("still books a payment that lands after the Hold was ended, if Seats are free", async () => {
     const sessionId = await insertSession(4);
     const holdId = await placedHold(sessionId, 4);
 
@@ -575,9 +629,8 @@ describe("endHold", () => {
     ]);
 
     expect(ended).toEqual({ status: "ended" });
-    expect(paid).toEqual({ status: "hold-ended" });
-    expect(await db.$count(bookings)).toBe(0);
-    expect((await seatsOf(db, sessionId, NOW))?.seatsLeft).toBe(4);
+    expect(paid).toMatchObject({ status: "booked" });
+    expect((await seatsOf(db, sessionId, NOW))?.seatsLeft).toBe(0);
   });
 
   it("answers for a finished Hold without waiting for the Session lock", async () => {
